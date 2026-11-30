@@ -1,0 +1,88 @@
+{
+  "checked_on": "2026-11-02",
+  "source": "Made up for the example: the distributor, the order numbers, the prices and the stock are not real. In a project this line says where the figures were read and how far to trust them.",
+  "parts": {
+    "EX-C0603-1U0": {
+      "checked": true,
+      "distributor": "Example Supply",
+      "distributor_pn": "ES-204-1U0",
+      "price": {"1": 0.05, "10": 0.032, "100": 0.018},
+      "stock": "25,000",
+      "lifecycle": "Active",
+      "url": "https://example.com/parts/EX-C0603-1U0",
+      "note": "",
+      "substitute": ""
+    },
+    "EX-C0603-100N": {
+      "checked": true,
+      "distributor": "Example Supply",
+      "distributor_pn": "ES-204-100N",
+      "price": {"1": 0.04, "10": 0.021, "100": 0.012},
+      "stock": "112,400",
+      "lifecycle": "Active",
+      "url": "https://example.com/parts/EX-C0603-100N",
+      "note": "",
+      "substitute": ""
+    },
+    "EX-R0603-1K0": {
+      "checked": true,
+      "distributor": "Example Supply",
+      "distributor_pn": "ES-311-1K0",
+      "price": {"1": 0.03, "10": 0.014, "100": 0.006},
+      "stock": "58,000",
+      "lifecycle": "Active",
+      "url": "https://example.com/parts/EX-R0603-1K0",
+      "note": "",
+      "substitute": ""
+    },
+    "EX-R0603-0R0": {
+      "checked": true,
+      "distributor": "Example Supply",
+      "distributor_pn": "ES-311-0R0",
+      "price": {"1": 0.03, "10": 0.012},
+      "stock": "41,300",
+      "lifecycle": "Active",
+      "url": "https://example.com/parts/EX-R0603-0R0",
+      "note": "R2 is DNP: these are for the bench.",
+      "substitute": ""
+    },
+    "EX-LED-G06": {
+      "checked": true,
+      "checked_on": "2026-11-05",
+      "distributor": "Example Supply",
+      "distributor_pn": "ES-520-G06",
+      "price": {"1": 0.21, "10": 0.17},
+      "stock": "0 (expected 2027-01-11)",
+      "lifecycle": "Active; lead time 12 weeks",
+      "url": "https://example.com/parts/EX-LED-G06",
+      "note": "No stock on the day it was read.",
+      "substitute": "EX-LED-G06B, the same LED in a brighter bin"
+    },
+    "EX1133-33": {
+      "checked": true,
+      "distributor": "Example Supply",
+      "distributor_pn": "ES-610-1133-33",
+      "price": {"1": 0.48, "10": 0.41},
+      "stock": "1,204",
+      "lifecycle": "Active",
+      "url": "https://example.com/parts/EX1133-33",
+      "note": "",
+      "substitute": ""
+    },
+    "EX-HDR-103": {
+      "checked": true,
+      "distributor": "Example Supply",
+      "distributor_pn": "ES-702-103",
+      "price": {"1": 0.12},
+      "stock": "8,310",
+      "lifecycle": "Active",
+      "url": "https://example.com/parts/EX-HDR-103",
+      "note": "",
+      "substitute": ""
+    },
+    "EX70-A": {
+      "checked": false,
+      "note": "Not looked up yet."
+    }
+  }
+}

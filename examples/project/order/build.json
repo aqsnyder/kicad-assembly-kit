@@ -1,0 +1,26 @@
+{
+  "boards": [
+    {
+      "name": "Demo board",
+      "project": "hw/demo",
+      "units": 4,
+      "unit": "boards",
+      "partial": {"U2": 1, "C3": 1},
+      "note": "Four boards are built. The sensor option (U2 with C3) goes on one of them."
+    }
+  ],
+  "spares": {
+    "passive_0201": {"factor": 2, "min": 20, "round": 10},
+    "passive": {"extra": 5, "min": 10, "round": 5},
+    "other": {"extra": 1},
+    "by_prefix": {"D": {"extra": 2}},
+    "dnp_only": {"passive": 5, "other": 1},
+    "overrides": {"EX1133-33": 6}
+  },
+  "notes": [
+    "Need is the number of fitted places times the boards built.",
+    "Buy adds spares: the need plus 5 of a passive, at least 10 and in fives; one spare of anything else; two of the LED; six regulators for four boards.",
+    "R2 is not fitted. Five of its resistor are bought for the bench.",
+    "The part numbers, the distributor, the prices and the stock are made up for the example."
+  ]
+}

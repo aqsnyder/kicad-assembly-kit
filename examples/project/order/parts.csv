@@ -1,0 +1,9 @@
+Manufacturer,Part number,Value,Package,Used on,Need,Buy,Distributor,Order number,Unit price (USD),Cost (USD),Stock,Lifecycle,Checked on,Note,Page
+Example Parts,EX-C0603-1U0,1uF,0603,"Demo board: C1, C2",8,15,Example Supply,ES-204-1U0,0.0320,0.48,"25,000",Active,2026-11-02,,https://example.com/parts/EX-C0603-1U0
+Example Parts,EX-C0603-100N,100nF,0603,Demo board: C3,1,10,Example Supply,ES-204-100N,0.0210,0.21,"112,400",Active,2026-11-02,,https://example.com/parts/EX-C0603-100N
+Example Parts,EX-LED-G06,GREEN,0603,Demo board: D1,4,6,Example Supply,ES-520-G06,0.2100,1.26,0 (expected 2027-01-11),Active; lead time 12 weeks,2026-11-05,"No stock on the day it was read.; Substitute: EX-LED-G06B, the same LED in a brighter bin",https://example.com/parts/EX-LED-G06
+Example Parts,EX-HDR-103,PWR,PinHeader_1x03_P2.54mm,Demo board: J1,4,5,Example Supply,ES-702-103,0.1200,0.60,"8,310",Active,2026-11-02,,https://example.com/parts/EX-HDR-103
+Example Parts,EX-R0603-1K0,1k,0603,Demo board: R1,4,10,Example Supply,ES-311-1K0,0.0140,0.14,"58,000",Active,2026-11-02,,https://example.com/parts/EX-R0603-1K0
+Example Parts,EX-R0603-0R0,0R,0603,Demo board: R2 (DNP),0,5,Example Supply,ES-311-0R0,0.0300,0.15,"41,300",Active,2026-11-02,R2 is DNP: these are for the bench.,https://example.com/parts/EX-R0603-0R0
+Example Parts,EX1133-33,EX1133,SOT-23-5,Demo board: U1,4,6,Example Supply,ES-610-1133-33,0.4800,2.88,"1,204",Active,2026-11-02,,https://example.com/parts/EX1133-33
+Example Parts,EX70-A,EX70,SOT-23,Demo board: U2,1,2,,,,,not checked,,,Not looked up yet.,

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo board, Rev A: assembly</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 Arial,Helvetica,sans-serif;color:#111;background:#fff;display:flex;flex-direction:column;height:100vh}
+header{padding:8px 14px;border-bottom:1px solid #bbb}
+h1{font-size:18px;margin:0}
+h2{font-size:15px;margin:16px 0 4px}
+p{margin:4px 0}
+ul{margin:4px 0;padding-left:20px}
+code{font-family:Consolas,Menlo,monospace;font-size:.95em}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,11fr) minmax(360px,10fr)}
+#drawings{overflow:auto;padding:8px 10px}
+#list{overflow:auto;padding:4px 12px 24px;border-left:1px solid #bbb}
+.tabs{margin:0 0 6px}
+.tabs button{font:inherit;padding:3px 12px;margin-right:4px;border:1px solid #888;border-radius:3px;background:#f2f2f2;cursor:pointer}
+.tabs button.on{background:#222;color:#fff}
+.sheet.off{display:none}
+.sheet svg{display:block;width:100%;height:auto;border:1px solid #ccc}
+.sheet .part{cursor:pointer}
+table{border-collapse:collapse;width:100%;font-size:12px;line-height:1.3;margin:4px 0 10px}
+caption{text-align:left;font-weight:bold;padding:6px 0 2px}
+th,td{border:1px solid #bbb;padding:2px 4px;text-align:left;vertical-align:top}
+.c-part-number{white-space:nowrap}
+td.c-package{overflow-wrap:anywhere}
+.c-references{min-width:8em}
+.c-note{min-width:12em}
+th{background:#eee}
+tr[data-refs]{cursor:pointer}
+tr[data-refs]:hover td{background:#eef3f8}
+tr.sel td{background:#ffe24a}
+svg.asm .part.hl .body,svg.asm .part.hl .obody{fill:#ffe24a;stroke:#d40000;stroke-width:.7}
+svg.asm .part.hl .pad,svg.asm .part.hl .opad{fill:#e07800}
+svg.asm .part.hl .p1{fill:#111}
+svg.asm text.hl{fill:#d40000;font-weight:bold}
+.ptitle{display:none}
+@media print{
+@page{size:A4 landscape;margin:0}
+body{display:block;height:auto}
+header,.tabs{display:none}
+.ptitle{display:block;font-size:16px;font-weight:bold;margin:0 0 6px}
+main{display:block}
+#drawings{overflow:visible;padding:0;border:0}
+#list{overflow:visible;padding:10mm 12mm;border:0}
+.sheet,.sheet.off{display:block;break-after:page;page-break-after:always;break-inside:avoid}
+.sheet svg{border:0;width:297mm;height:209.5mm}
+tr{break-inside:avoid;page-break-inside:avoid}
+tr.sel td,svg.asm .part.hl .body,svg.asm .part.hl .obody{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Demo board, Rev A: assembly drawings and pick list</h1>
+<p class="how">Click a row to mark its parts on the drawing. Click a part to find its row. The page prints as the drawings, one to a page, then the list.</p>
+</header>
+<main>
+<section id="drawings">
+<div class="tabs">
+<button type="button" data-name="demo_top">Top</button>
+<button type="button" data-name="demo_bottom">Bottom</button>
+</div>
+<div class="sheet" data-name="demo_top">
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210" id="demo_top" class="asm">
+<title>Demo board, Rev A: assembly, top side</title>
+<style>
+svg.asm{font-family:Arial,Helvetica,sans-serif}
+svg.asm .page{fill:#fff}
+svg.asm .title{font-size:4.2px;font-weight:bold;fill:#111}
+svg.asm .sub{font-size:2.6px;fill:#444}
+svg.asm .cap{font-size:2.8px;font-weight:bold;fill:#222}
+svg.asm .note{font-size:2.6px;fill:#222}
+svg.asm .rule{stroke:#999;stroke-width:.2;fill:none}
+svg.asm .board{fill:#f2f4ef;stroke:#222;stroke-width:.4;stroke-linejoin:round}
+svg.asm .cut{fill:#cfd3d8;stroke:#555;stroke-width:.2}
+svg.asm .frame{fill:none;stroke:#666;stroke-width:.2}
+svg.asm .dframe{fill:none;stroke:#0a7d4f;stroke-width:.35;stroke-dasharray:1.8 .9}
+svg.asm .dtag{fill:#0a7d4f}
+svg.asm .dlet{font-size:2.4px;font-weight:bold;fill:#fff;text-anchor:middle}
+svg.asm .lframe{fill:none;stroke:#111;stroke-width:.3}
+svg.asm .lnum{font-size:2.6px;font-weight:bold;fill:#111;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:.6px}
+svg.asm .blob{fill:#8d949c}
+svg.asm .body{fill:#fff;stroke:#111;stroke-width:.28;stroke-linejoin:round}
+svg.asm .obody{stroke:#111;stroke-width:.55;stroke-linejoin:round}
+svg.asm .opad{stroke:#111;stroke-width:.3;stroke-linejoin:round}
+svg.asm .o0 .obody,svg.asm .o0 .opad{stroke:#1a56b0}
+svg.asm .o1 .obody,svg.asm .o1 .opad{stroke:#b05a00}
+svg.asm .o2 .obody,svg.asm .o2 .opad{stroke:#2b7a3d}
+svg.asm .o3 .obody,svg.asm .o3 .opad{stroke:#7a3d8a}
+svg.asm .fab{fill:none;stroke:#111;stroke-width:.16;stroke-linejoin:round}
+svg.asm .pad{fill:#b9bdc4}
+svg.asm .p1{fill:#111}
+svg.asm .pin1{fill:#111}
+svg.asm .pn{fill:#fff;font-weight:bold;text-anchor:middle}
+svg.asm .hole{fill:#fff;stroke:#777;stroke-width:.12}
+svg.asm .k-dnp .body{fill:none;stroke:#8a1c1c;stroke-width:.26;stroke-dasharray:1.1 .7}
+svg.asm .k-dnp .pad{fill:none;stroke:#b08a8a;stroke-width:.14}
+svg.asm .k-dnp .p1{fill:#8a1c1c;stroke:none}
+svg.asm .k-dnp .pin1{fill:#8a1c1c}
+svg.asm .k-dnp .x{fill:none;stroke:#8a1c1c;stroke-width:.16}
+svg.asm .k-none .pad{fill:#dde0e4}
+svg.asm .k-none .fab{fill:none;stroke:#a9afb6;stroke-width:.14}
+svg.asm .k-none .hole{fill:#fff;stroke:#a9afb6;stroke-width:.16}
+svg.asm .ghost .pad{fill:#eceef0;stroke:#555;stroke-width:.2;stroke-dasharray:.7 .4}
+svg.asm .ref{fill:#000;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:.55px;stroke-linejoin:round}
+svg.asm .ref.dnp{fill:#8a1c1c;stroke-width:.9px}
+svg.asm .lref{fill:#6f767e;text-anchor:middle}
+svg.asm .lead{fill:none;stroke:#000;stroke-width:.2}
+svg.asm .leadend{fill:#000}
+</style>
+<defs>
+<pattern id="demo_top-o0" width="1.2" height="1.2" patternUnits="userSpaceOnUse"><rect width="1.2" height="1.2" fill="#fff"/><path d="M-0.3 1.5 L1.5 -0.3 M-0.3 0.3 L0.3 -0.3 M0.9 1.5 L1.5 0.9" stroke="#1a56b0" stroke-width="0.22"/></pattern>
+<clipPath id="demo_top-c0"><rect x="6" y="22" width="218.4" height="153.4"/></clipPath>
+</defs>
+<rect class="page" width="297" height="210"/>
+<text class="title" x="6" y="10.6">Demo board, Rev A: assembly, top side</text>
+<text class="sub" x="6" y="14.9">Drawn 6.5 times full size. Written by kicad-assembly: do not edit.</text>
+<g class="view main" data-kind="main" data-name="1" data-side="top" data-scale="6.5" data-win="99.2 99.2 132.8 122.8" data-org="6 22">
+<text class="cap" x="6" y="20.6">TOP SIDE (6.5 : 1)</text>
+<g clip-path="url(#demo_top-c0)">
+<path class="board" d="M11.2 40.2 L11.228 39.35 L11.311 38.503 L11.45 37.664 L11.643 36.835 L11.89 36.021 L12.19 35.225 L12.541 34.45 L12.942 33.7 L13.391 32.978 L13.886 32.286 L14.426 31.629 L15.008 31.008 L15.629 30.426 L16.286 29.886 L16.978 29.391 L17.7 28.942 L18.45 28.541 L19.225 28.19 L20.021 27.89 L20.835 27.643 L21.664 27.45 L22.503 27.311 L23.35 27.228 L24.2 27.2 L206.2 27.2 L207.05 27.228 L207.897 27.311 L208.736 27.45 L209.565 27.643 L210.379 27.89 L211.175 28.19 L211.95 28.541 L212.7 28.942 L213.422 29.391 L214.114 29.886 L214.771 30.426 L215.392 31.008 L215.974 31.629 L216.514 32.286 L217.009 32.978 L217.458 33.7 L217.859 34.45 L218.21 35.225 L218.51 36.021 L218.757 36.835 L218.95 37.664 L219.089 38.503 L219.172 39.35 L219.2 40.2 L219.2 157.2 L219.172 158.05 L219.089 158.897 L218.95 159.736 L218.757 160.565 L218.51 161.379 L218.21 162.175 L217.859 162.95 L217.458 163.7 L217.009 164.422 L216.514 165.114 L215.974 165.771 L215.392 166.392 L214.771 166.974 L214.114 167.514 L213.422 168.009 L212.7 168.458 L211.95 168.859 L211.175 169.21 L210.379 169.51 L209.565 169.757 L208.736 169.95 L207.897 170.089 L207.05 170.172 L206.2 170.2 L24.2 170.2 L23.35 170.172 L22.503 170.089 L21.664 169.95 L20.835 169.757 L20.021 169.51 L19.225 169.21 L18.45 168.859 L17.7 168.458 L16.978 168.009 L16.286 167.514 L15.629 166.974 L15.008 166.392 L14.426 165.771 L13.886 165.114 L13.391 164.422 L12.942 163.7 L12.541 162.95 L12.19 162.175 L11.89 161.379 L11.643 160.565 L11.45 159.736 L11.311 158.897 L11.228 158.05 L11.2 157.2 Z"/>
+<g class="k-none"><title>H1: MountingHole, no part</title><path class="hole" d="M23.55 46.7 A7.15 7.15 0 1 0 37.85 46.7 A7.15 7.15 0 1 0 23.55 46.7 Z"/></g>
+<g class="k-none"><title>H2: MountingHole, no part</title><path class="hole" d="M192.55 150.7 A7.15 7.15 0 1 0 206.85 150.7 A7.15 7.15 0 1 0 192.55 150.7 Z"/></g>
+<g class="k-none"><title>FID1: Fiducial, no part</title><path class="pad" d="M196.45 46.7 A3.25 3.25 0 1 0 202.95 46.7 A3.25 3.25 0 1 0 196.45 46.7 Z"/></g>
+<g class="k-none"><title>TP1: 3V3, no part</title><path class="pad" d="M141.2 101.95 A3.25 3.25 0 1 0 147.7 101.95 A3.25 3.25 0 1 0 141.2 101.95 Z"/></g>
+<g class="part k-fitted" data-ref="J1" data-side="top" data-at="104.5 108.5 0"><title>J1: PWR, EX-HDR-103</title><path class="body" d="M32.195 78.095 L36.095 74.195 L48.705 74.195 L48.705 123.725 L32.195 123.725 Z"/><path class="fab" d="M32.195 78.095 L36.095 74.195 M32.195 123.725 L32.195 78.095 M36.095 74.195 L48.705 74.195 M48.705 74.195 L48.705 123.725 M48.705 123.725 L32.195 123.725"/><path class="pad" d="M40.45 93.435 L40.45 93.435 A5.525 5.525 0 0 1 45.975 98.96 L45.975 98.96 A5.525 5.525 0 0 1 40.45 104.485 L40.45 104.485 A5.525 5.525 0 0 1 34.925 98.96 L34.925 98.96 A5.525 5.525 0 0 1 40.45 93.435 Z M40.45 109.945 L40.45 109.945 A5.525 5.525 0 0 1 45.975 115.47 L45.975 115.47 A5.525 5.525 0 0 1 40.45 120.995 L40.45 120.995 A5.525 5.525 0 0 1 34.925 115.47 L34.925 115.47 A5.525 5.525 0 0 1 40.45 109.945 Z"/><path class="pad p1" data-pad="1" d="M34.925 76.925 L45.975 76.925 L45.975 87.975 L34.925 87.975 Z"/><path class="hole" d="M37.2 82.45 A3.25 3.25 0 1 0 43.7 82.45 A3.25 3.25 0 1 0 37.2 82.45 Z"/><path class="hole" d="M37.2 98.96 A3.25 3.25 0 1 0 43.7 98.96 A3.25 3.25 0 1 0 37.2 98.96 Z"/><path class="hole" d="M37.2 115.47 A3.25 3.25 0 1 0 43.7 115.47 A3.25 3.25 0 1 0 37.2 115.47 Z"/><circle class="pin1" cx="40.45" cy="75.925" r="0.85"/></g>
+<g class="part k-fitted" data-ref="U1" data-side="top" data-at="114 111 0"><title>U1: EX1133, EX1133-33</title><path class="body" d="M97 91.875 L99.6 89.275 L107.4 89.275 L107.4 108.125 L97 108.125 Z"/><path class="fab" d="M97 91.875 L99.6 89.275 M97 108.125 L97 91.875 M99.6 89.275 L107.4 89.275 M107.4 89.275 L107.4 108.125 M107.4 108.125 L97 108.125"/><path class="pad" d="M92.125 96.75 L97.325 96.75 A0.975 0.975 0 0 1 98.3 97.725 L98.3 99.675 A0.975 0.975 0 0 1 97.325 100.65 L92.125 100.65 A0.975 0.975 0 0 1 91.15 99.675 L91.15 97.725 A0.975 0.975 0 0 1 92.125 96.75 Z M92.125 102.925 L97.325 102.925 A0.975 0.975 0 0 1 98.3 103.9 L98.3 105.85 A0.975 0.975 0 0 1 97.325 106.825 L92.125 106.825 A0.975 0.975 0 0 1 91.15 105.85 L91.15 103.9 A0.975 0.975 0 0 1 92.125 102.925 Z M107.075 102.925 L112.275 102.925 A0.975 0.975 0 0 1 113.25 103.9 L113.25 105.85 A0.975 0.975 0 0 1 112.275 106.825 L107.075 106.825 A0.975 0.975 0 0 1 106.1 105.85 L106.1 103.9 A0.975 0.975 0 0 1 107.075 102.925 Z M107.075 90.575 L112.275 90.575 A0.975 0.975 0 0 1 113.25 91.55 L113.25 93.5 A0.975 0.975 0 0 1 112.275 94.475 L107.075 94.475 A0.975 0.975 0 0 1 106.1 93.5 L106.1 91.55 A0.975 0.975 0 0 1 107.075 90.575 Z"/><path class="pad p1" data-pad="1" d="M92.125 90.575 L97.325 90.575 A0.975 0.975 0 0 1 98.3 91.55 L98.3 93.5 A0.975 0.975 0 0 1 97.325 94.475 L92.125 94.475 A0.975 0.975 0 0 1 91.15 93.5 L91.15 91.55 A0.975 0.975 0 0 1 92.125 90.575 Z"/><circle class="pin1" cx="99.178" cy="92.525" r="0.728"/></g>
+<g class="part k-fitted" data-ref="D1" data-side="top" data-at="125 106.5 180"><title>D1: GREEN, EX-LED-G06</title><path class="body" d="M168.5 66.85 L178.9 66.85 L178.9 70.1 L176.95 72.05 L168.5 72.05 Z"/><path class="fab" d="M168.5 66.85 L178.9 66.85 M168.5 72.05 L168.5 66.85 M176.95 72.05 L168.5 72.05 M178.9 66.85 L178.9 70.1 M178.9 70.1 L176.95 72.05"/><path class="pad" d="M169.8 72.375 L167.2 72.375 A1.3 1.3 0 0 1 165.9 71.075 L165.9 67.825 A1.3 1.3 0 0 1 167.2 66.525 L169.8 66.525 A1.3 1.3 0 0 1 171.1 67.825 L171.1 71.075 A1.3 1.3 0 0 1 169.8 72.375 Z"/><path class="pad p1" data-pad="1" d="M180.2 72.375 L177.6 72.375 A1.3 1.3 0 0 1 176.3 71.075 L176.3 67.825 A1.3 1.3 0 0 1 177.6 66.525 L180.2 66.525 A1.3 1.3 0 0 1 181.5 67.825 L181.5 71.075 A1.3 1.3 0 0 1 180.2 72.375 Z"/><text class="pn" x="178.9" y="70.667" font-size="3.4">K</text></g>
+<g class="part k-fitted" data-ref="C1" data-side="top" data-at="109.5 111 90"><title>C1: 1uF, EX-C0603-1U0</title><path class="body" d="M70.35 93.5 L75.55 93.5 L75.55 103.9 L70.35 103.9 Z"/><path class="fab" d="M70.35 93.5 L75.55 93.5 M70.35 103.9 L70.35 93.5 M75.55 93.5 L75.55 103.9 M75.55 103.9 L70.35 103.9"/><path class="pad" d="M70.025 105.2 L70.025 102.6 A1.3 1.3 0 0 1 71.325 101.3 L74.575 101.3 A1.3 1.3 0 0 1 75.875 102.6 L75.875 105.2 A1.3 1.3 0 0 1 74.575 106.5 L71.325 106.5 A1.3 1.3 0 0 1 70.025 105.2 Z M70.025 94.8 L70.025 92.2 A1.3 1.3 0 0 1 71.325 90.9 L74.575 90.9 A1.3 1.3 0 0 1 75.875 92.2 L75.875 94.8 A1.3 1.3 0 0 1 74.575 96.1 L71.325 96.1 A1.3 1.3 0 0 1 70.025 94.8 Z"/></g>
+<g class="part k-fitted" data-ref="R1" data-side="top" data-at="120.5 106.5 0"><title>R1: 1k, EX-R0603-1K0</title><path class="body" d="M139.25 66.85 L149.65 66.85 L149.65 72.05 L139.25 72.05 Z"/><path class="fab" d="M139.25 66.85 L149.65 66.85 M139.25 72.05 L139.25 66.85 M149.65 66.85 L149.65 72.05 M149.65 72.05 L139.25 72.05"/><path class="pad" d="M137.95 66.525 L140.55 66.525 A1.3 1.3 0 0 1 141.85 67.825 L141.85 71.075 A1.3 1.3 0 0 1 140.55 72.375 L137.95 72.375 A1.3 1.3 0 0 1 136.65 71.075 L136.65 67.825 A1.3 1.3 0 0 1 137.95 66.525 Z M148.35 66.525 L150.95 66.525 A1.3 1.3 0 0 1 152.25 67.825 L152.25 71.075 A1.3 1.3 0 0 1 150.95 72.375 L148.35 72.375 A1.3 1.3 0 0 1 147.05 71.075 L147.05 67.825 A1.3 1.3 0 0 1 148.35 66.525 Z"/></g>
+<g class="part k-dnp" data-ref="R2" data-side="top" data-at="114 106 0"><title>R2: 0R, EX-R0603-0R0, not fitted (DNP)</title><path class="body" d="M97 63.6 L107.4 63.6 L107.4 68.8 L97 68.8 Z"/><path class="x" d="M97 63.6 L107.4 68.8 M107.4 63.6 L97 68.8"/><path class="pad" d="M95.7 63.275 L98.3 63.275 A1.3 1.3 0 0 1 99.6 64.575 L99.6 67.825 A1.3 1.3 0 0 1 98.3 69.125 L95.7 69.125 A1.3 1.3 0 0 1 94.4 67.825 L94.4 64.575 A1.3 1.3 0 0 1 95.7 63.275 Z M106.1 63.275 L108.7 63.275 A1.3 1.3 0 0 1 110 64.575 L110 67.825 A1.3 1.3 0 0 1 108.7 69.125 L106.1 69.125 A1.3 1.3 0 0 1 104.8 67.825 L104.8 64.575 A1.3 1.3 0 0 1 106.1 63.275 Z"/></g>
+</g>
+<text class="ref" data-ref="C1" x="72.95" y="99.559" font-size="2.4" textLength="3.067" lengthAdjust="spacingAndGlyphs">C1</text>
+<text class="ref" data-ref="D1" x="173.7" y="70.309" font-size="2.4" textLength="3.067" lengthAdjust="spacingAndGlyphs">D1</text>
+<text class="ref" data-ref="J1" x="40.45" y="100.177" font-size="3.4" textLength="3.59" lengthAdjust="spacingAndGlyphs">J1</text>
+<text class="ref" data-ref="R1" x="144.45" y="70.309" font-size="2.4" textLength="3.067" lengthAdjust="spacingAndGlyphs">R1</text>
+<text class="ref dnp" data-ref="R2" x="102.2" y="67.059" font-size="2.4" textLength="3.067" lengthAdjust="spacingAndGlyphs">R2</text>
+<text class="ref" data-ref="U1" x="102.2" y="99.559" font-size="2.4" textLength="3.067" lengthAdjust="spacingAndGlyphs">U1</text>
+<text class="lref" data-ref="FID1" x="199.7" y="47.344" font-size="1.8" textLength="3.901" lengthAdjust="spacingAndGlyphs">FID1</text>
+<text class="lref" data-ref="H1" x="30.7" y="38.715" font-size="1.8" textLength="2.3" lengthAdjust="spacingAndGlyphs">H1</text>
+<text class="lref" data-ref="H2" x="199.7" y="142.715" font-size="1.8" textLength="2.3" lengthAdjust="spacingAndGlyphs">H2</text>
+<text class="lref" data-ref="TP1" x="144.45" y="102.594" font-size="1.8" textLength="3.301" lengthAdjust="spacingAndGlyphs">TP1</text>
+</g>
+<g class="legend">
+<path class="rule" d="M6 185 L291 185"/>
+<g class="part k-fitted"><path class="body" d="M6 187.2 L13 187.2 L13 190.6 L6 190.6 Z"/></g>
+<text class="note" x="15" y="189.8">Fitted on every board</text>
+<g class="part k-dnp"><path class="body" d="M45.567 187.2 L52.567 187.2 L52.567 190.6 L45.567 190.6 Z"/><path class="x" d="M45.567 187.2 L52.567 190.6 M52.567 187.2 L45.567 190.6"/></g>
+<text class="note" x="54.567" y="189.8">Not fitted (DNP): leave empty</text>
+<g class="part k-fitted"><path class="body" d="M94.378 187.2 L101.378 187.2 L101.378 190.6 L94.378 190.6 Z"/><path class="pad p1" d="M93.778 187.7 h1.6 v1 h-1.6 Z"/><circle class="pin1" cx="96.378" cy="188.2" r="0.5"/></g>
+<text class="note" x="103.378" y="189.8">Pin 1: black pad, with a dot beside it. Two-pad part: black pad with the pin name</text>
+<g class="k-none"><circle class="pad" cx="204.79" cy="188.9" r="1.7"/></g>
+<text class="note" x="210.29" y="189.8">No part: test point, mounting hole, fiducial</text>
+</g>
+</svg>
+</div>
+<div class="sheet" data-name="demo_bottom">
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210" id="demo_bottom" class="asm">
+<title>Demo board, Rev A: assembly, bottom side</title>
+<style>
+svg.asm{font-family:Arial,Helvetica,sans-serif}
+svg.asm .page{fill:#fff}
+svg.asm .title{font-size:4.2px;font-weight:bold;fill:#111}
+svg.asm .sub{font-size:2.6px;fill:#444}
+svg.asm .cap{font-size:2.8px;font-weight:bold;fill:#222}
+svg.asm .note{font-size:2.6px;fill:#222}
+svg.asm .rule{stroke:#999;stroke-width:.2;fill:none}
+svg.asm .board{fill:#f2f4ef;stroke:#222;stroke-width:.4;stroke-linejoin:round}
+svg.asm .cut{fill:#cfd3d8;stroke:#555;stroke-width:.2}
+svg.asm .frame{fill:none;stroke:#666;stroke-width:.2}
+svg.asm .dframe{fill:none;stroke:#0a7d4f;stroke-width:.35;stroke-dasharray:1.8 .9}
+svg.asm .dtag{fill:#0a7d4f}
+svg.asm .dlet{font-size:2.4px;font-weight:bold;fill:#fff;text-anchor:middle}
+svg.asm .lframe{fill:none;stroke:#111;stroke-width:.3}
+svg.asm .lnum{font-size:2.6px;font-weight:bold;fill:#111;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:.6px}
+svg.asm .blob{fill:#8d949c}
+svg.asm .body{fill:#fff;stroke:#111;stroke-width:.28;stroke-linejoin:round}
+svg.asm .obody{stroke:#111;stroke-width:.55;stroke-linejoin:round}
+svg.asm .opad{stroke:#111;stroke-width:.3;stroke-linejoin:round}
+svg.asm .o0 .obody,svg.asm .o0 .opad{stroke:#1a56b0}
+svg.asm .o1 .obody,svg.asm .o1 .opad{stroke:#b05a00}
+svg.asm .o2 .obody,svg.asm .o2 .opad{stroke:#2b7a3d}
+svg.asm .o3 .obody,svg.asm .o3 .opad{stroke:#7a3d8a}
+svg.asm .fab{fill:none;stroke:#111;stroke-width:.16;stroke-linejoin:round}
+svg.asm .pad{fill:#b9bdc4}
+svg.asm .p1{fill:#111}
+svg.asm .pin1{fill:#111}
+svg.asm .pn{fill:#fff;font-weight:bold;text-anchor:middle}
+svg.asm .hole{fill:#fff;stroke:#777;stroke-width:.12}
+svg.asm .k-dnp .body{fill:none;stroke:#8a1c1c;stroke-width:.26;stroke-dasharray:1.1 .7}
+svg.asm .k-dnp .pad{fill:none;stroke:#b08a8a;stroke-width:.14}
+svg.asm .k-dnp .p1{fill:#8a1c1c;stroke:none}
+svg.asm .k-dnp .pin1{fill:#8a1c1c}
+svg.asm .k-dnp .x{fill:none;stroke:#8a1c1c;stroke-width:.16}
+svg.asm .k-none .pad{fill:#dde0e4}
+svg.asm .k-none .fab{fill:none;stroke:#a9afb6;stroke-width:.14}
+svg.asm .k-none .hole{fill:#fff;stroke:#a9afb6;stroke-width:.16}
+svg.asm .ghost .pad{fill:#eceef0;stroke:#555;stroke-width:.2;stroke-dasharray:.7 .4}
+svg.asm .ref{fill:#000;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:.55px;stroke-linejoin:round}
+svg.asm .ref.dnp{fill:#8a1c1c;stroke-width:.9px}
+svg.asm .lref{fill:#6f767e;text-anchor:middle}
+svg.asm .lead{fill:none;stroke:#000;stroke-width:.2}
+svg.asm .leadend{fill:#000}
+</style>
+<defs>
+<pattern id="demo_bottom-o0" width="1.2" height="1.2" patternUnits="userSpaceOnUse"><rect width="1.2" height="1.2" fill="#fff"/><path d="M-0.3 1.5 L1.5 -0.3 M-0.3 0.3 L0.3 -0.3 M0.9 1.5 L1.5 0.9" stroke="#1a56b0" stroke-width="0.22"/></pattern>
+<clipPath id="demo_bottom-c0"><rect x="6" y="22" width="218.4" height="153.4"/></clipPath>
+</defs>
+<rect class="page" width="297" height="210"/>
+<text class="title" x="6" y="10.6">Demo board, Rev A: assembly, bottom side</text>
+<text class="sub" x="6" y="14.9">Drawn 6.5 times full size. Bottom side: as seen with the board turned over left to right. Written by kicad-assembly: do not edit.</text>
+<g class="view main" data-kind="main" data-name="1" data-side="bottom" data-scale="6.5" data-win="99.2 99.2 132.8 122.8" data-org="6 22">
+<text class="cap" x="6" y="20.6">BOTTOM SIDE (6.5 : 1)</text>
+<g clip-path="url(#demo_bottom-c0)">
+<path class="board" d="M219.2 40.2 L219.172 39.35 L219.089 38.503 L218.95 37.664 L218.757 36.835 L218.51 36.021 L218.21 35.225 L217.859 34.45 L217.458 33.7 L217.009 32.978 L216.514 32.286 L215.974 31.629 L215.392 31.008 L214.771 30.426 L214.114 29.886 L213.422 29.391 L212.7 28.942 L211.95 28.541 L211.175 28.19 L210.379 27.89 L209.565 27.643 L208.736 27.45 L207.897 27.311 L207.05 27.228 L206.2 27.2 L24.2 27.2 L23.35 27.228 L22.503 27.311 L21.664 27.45 L20.835 27.643 L20.021 27.89 L19.225 28.19 L18.45 28.541 L17.7 28.942 L16.978 29.391 L16.286 29.886 L15.629 30.426 L15.008 31.008 L14.426 31.629 L13.886 32.286 L13.391 32.978 L12.942 33.7 L12.541 34.45 L12.19 35.225 L11.89 36.021 L11.643 36.835 L11.45 37.664 L11.311 38.503 L11.228 39.35 L11.2 40.2 L11.2 157.2 L11.228 158.05 L11.311 158.897 L11.45 159.736 L11.643 160.565 L11.89 161.379 L12.19 162.175 L12.541 162.95 L12.942 163.7 L13.391 164.422 L13.886 165.114 L14.426 165.771 L15.008 166.392 L15.629 166.974 L16.286 167.514 L16.978 168.009 L17.7 168.458 L18.45 168.859 L19.225 169.21 L20.021 169.51 L20.835 169.757 L21.664 169.95 L22.503 170.089 L23.35 170.172 L24.2 170.2 L206.2 170.2 L207.05 170.172 L207.897 170.089 L208.736 169.95 L209.565 169.757 L210.379 169.51 L211.175 169.21 L211.95 168.859 L212.7 168.458 L213.422 168.009 L214.114 167.514 L214.771 166.974 L215.392 166.392 L215.974 165.771 L216.514 165.114 L217.009 164.422 L217.458 163.7 L217.859 162.95 L218.21 162.175 L218.51 161.379 L218.757 160.565 L218.95 159.736 L219.089 158.897 L219.172 158.05 L219.2 157.2 Z"/>
+<g class="ghost"><title>H1, through the board</title><path class="hole" d="M192.55 46.7 A7.15 7.15 0 1 0 206.85 46.7 A7.15 7.15 0 1 0 192.55 46.7 Z"/></g>
+<g class="ghost"><title>H2, through the board</title><path class="hole" d="M23.55 150.7 A7.15 7.15 0 1 0 37.85 150.7 A7.15 7.15 0 1 0 23.55 150.7 Z"/></g>
+<g class="ghost"><title>J1, through the board</title><path class="pad" d="M195.475 76.925 L184.425 76.925 L184.425 87.975 L195.475 87.975 Z M189.95 93.435 L189.95 93.435 A5.525 5.525 0 0 0 184.425 98.96 L184.425 98.96 A5.525 5.525 0 0 0 189.95 104.485 L189.95 104.485 A5.525 5.525 0 0 0 195.475 98.96 L195.475 98.96 A5.525 5.525 0 0 0 189.95 93.435 Z M189.95 109.945 L189.95 109.945 A5.525 5.525 0 0 0 184.425 115.47 L184.425 115.47 A5.525 5.525 0 0 0 189.95 120.995 L189.95 120.995 A5.525 5.525 0 0 0 195.475 115.47 L195.475 115.47 A5.525 5.525 0 0 0 189.95 109.945 Z"/><path class="hole" d="M186.7 82.45 A3.25 3.25 0 1 0 193.2 82.45 A3.25 3.25 0 1 0 186.7 82.45 Z"/><path class="hole" d="M186.7 98.96 A3.25 3.25 0 1 0 193.2 98.96 A3.25 3.25 0 1 0 186.7 98.96 Z"/><path class="hole" d="M186.7 115.47 A3.25 3.25 0 1 0 193.2 115.47 A3.25 3.25 0 1 0 186.7 115.47 Z"/></g>
+<g class="part k-fitted opt o0" data-ref="U2" data-side="bottom" data-at="124 115.5 0"><title>U2: EX70, EX70-A, Sensor option</title><path class="obody" fill="url(#demo_bottom-o0)" d="M67.425 118.525 L67.425 137.375 L58.975 137.375 L58.975 120.8 L61.25 118.525 Z"/><path class="fab" d="M67.425 118.525 L67.425 137.375 M67.425 137.375 L58.975 137.375 M61.25 118.525 L67.425 118.525 M58.975 120.8 L61.25 118.525 M58.975 137.375 L58.975 120.8"/><path class="opad" fill="url(#demo_bottom-o0)" d="M59.3 132.175 L54.1 132.175 A0.975 0.975 0 0 0 53.125 133.15 L53.125 135.1 A0.975 0.975 0 0 0 54.1 136.075 L59.3 136.075 A0.975 0.975 0 0 0 60.275 135.1 L60.275 133.15 A0.975 0.975 0 0 0 59.3 132.175 Z M72.3 126 L67.1 126 A0.975 0.975 0 0 0 66.125 126.975 L66.125 128.925 A0.975 0.975 0 0 0 67.1 129.9 L72.3 129.9 A0.975 0.975 0 0 0 73.275 128.925 L73.275 126.975 A0.975 0.975 0 0 0 72.3 126 Z"/><path class="pad p1" data-pad="1" d="M59.3 119.825 L54.1 119.825 A0.975 0.975 0 0 0 53.125 120.8 L53.125 122.75 A0.975 0.975 0 0 0 54.1 123.725 L59.3 123.725 A0.975 0.975 0 0 0 60.275 122.75 L60.275 120.8 A0.975 0.975 0 0 0 59.3 119.825 Z"/><circle class="pin1" cx="61.017" cy="121.775" r="0.592"/></g>
+<g class="part k-fitted" data-ref="C2" data-side="bottom" data-at="118 111 90"><title>C2: 1uF, EX-C0603-1U0</title><path class="body" d="M104.8 93.5 L104.8 103.9 L99.6 103.9 L99.6 93.5 Z"/><path class="fab" d="M104.8 93.5 L104.8 103.9 M104.8 103.9 L99.6 103.9 M99.6 93.5 L104.8 93.5 M99.6 103.9 L99.6 93.5"/><path class="pad" d="M105.125 94.8 L105.125 92.2 A1.3 1.3 0 0 0 103.825 90.9 L100.575 90.9 A1.3 1.3 0 0 0 99.275 92.2 L99.275 94.8 A1.3 1.3 0 0 0 100.575 96.1 L103.825 96.1 A1.3 1.3 0 0 0 105.125 94.8 Z M105.125 105.2 L105.125 102.6 A1.3 1.3 0 0 0 103.825 101.3 L100.575 101.3 A1.3 1.3 0 0 0 99.275 102.6 L99.275 105.2 A1.3 1.3 0 0 0 100.575 106.5 L103.825 106.5 A1.3 1.3 0 0 0 105.125 105.2 Z"/></g>
+<g class="part k-fitted opt o0" data-ref="C3" data-side="bottom" data-at="119.5 117.5 0"><title>C3: 100nF, EX-C0603-100N, Sensor option</title><path class="obody" fill="url(#demo_bottom-o0)" d="M97.65 138.35 L97.65 143.55 L87.25 143.55 L87.25 138.35 Z"/><path class="fab" d="M97.65 138.35 L97.65 143.55 M97.65 143.55 L87.25 143.55 M87.25 138.35 L97.65 138.35 M87.25 143.55 L87.25 138.35"/><path class="opad" fill="url(#demo_bottom-o0)" d="M88.55 138.025 L85.95 138.025 A1.3 1.3 0 0 0 84.65 139.325 L84.65 142.575 A1.3 1.3 0 0 0 85.95 143.875 L88.55 143.875 A1.3 1.3 0 0 0 89.85 142.575 L89.85 139.325 A1.3 1.3 0 0 0 88.55 138.025 Z M98.95 138.025 L96.35 138.025 A1.3 1.3 0 0 0 95.05 139.325 L95.05 142.575 A1.3 1.3 0 0 0 96.35 143.875 L98.95 143.875 A1.3 1.3 0 0 0 100.25 142.575 L100.25 139.325 A1.3 1.3 0 0 0 98.95 138.025 Z"/></g>
+</g>
+<text class="ref" data-ref="C2" x="102.2" y="99.559" font-size="2.4" textLength="3.067" lengthAdjust="spacingAndGlyphs">C2</text>
+<text class="ref" data-ref="C3" x="92.45" y="141.809" font-size="2.4" textLength="3.067" lengthAdjust="spacingAndGlyphs">C3</text>
+<text class="ref" data-ref="U2" x="63.2" y="128.809" font-size="2.4" textLength="3.067" lengthAdjust="spacingAndGlyphs">U2</text>
+<text class="lref" data-ref="J1" x="189.95" y="123.184" font-size="1.8" textLength="1.901" lengthAdjust="spacingAndGlyphs">J1</text>
+</g>
+<g class="legend">
+<path class="rule" d="M6 185 L291 185"/>
+<g class="part k-fitted"><path class="body" d="M6 187.2 L13 187.2 L13 190.6 L6 190.6 Z"/></g>
+<text class="note" x="15" y="189.8">Fitted on every board</text>
+<g class="part k-fitted opt o0"><path class="obody" fill="url(#demo_bottom-o0)" d="M45.567 187.2 L52.567 187.2 L52.567 190.6 L45.567 190.6 Z"/></g>
+<text class="note" x="54.567" y="189.8">Sensor option: on option boards only</text>
+<g class="part k-fitted"><path class="body" d="M102.914 187.2 L109.914 187.2 L109.914 190.6 L102.914 190.6 Z"/><path class="pad p1" d="M102.314 187.7 h1.6 v1 h-1.6 Z"/><circle class="pin1" cx="104.914" cy="188.2" r="0.5"/></g>
+<text class="note" x="111.914" y="189.8">Pin 1: black pad, with a dot beside it. Two-pad part: black pad with the pin name</text>
+<g class="ghost"><path class="pad" d="M211.826 187.4 h3 v3 h-3 Z"/><circle class="hole" cx="213.326" cy="188.9" r="0.8"/></g>
+<text class="note" x="218.826" y="189.8">Pins of a part on the other side: solder here</text>
+</g>
+</svg>
+</div>
+</section>
+<section id="list">
+<p class="ptitle">Demo board, Rev A: pick list</p>
+<p>Written by <code>kicad-assembly</code> from the board, the schematic and <code>assembly.json</code>. Do not edit it: change those and run the tool again. The drawings are <code>demo_top.svg</code> and <code>demo_bottom.svg</code>. <code>demo_assembly.html</code> shows them beside this list.</p>
+<ul><li>A plain board takes 6 parts. An option board takes 8: it has every option.</li><li>Sensor option, drawn with slanted lines in the body: C3, U2. Leave these off a plain board.</li><li>1 place stays empty on every board (DNP).</li><li>Four boards are built: three plain and one with the sensor option.</li><li>Reflow the top side first. C2 and the sensor parts on the bottom are soldered by hand afterwards.</li><li>The part numbers and their maker are made up: this board is an example for the tools, not a design to build.</li></ul>
+<h2>Order of the rows</h2>
+<p>The rows are sorted for kitting and for finding a part. The top side comes first, then the bottom. On each side the surface-mount parts run from the smallest body to the largest, and the through-hole parts come last. Rows of one body size are in reference order. Place the parts in the order of the rows, and J1 last.</p>
+<h2>Parts</h2>
+<table>
+<thead><tr><th class="c-row">Row</th><th class="c-part-number">Part number</th><th class="c-value">Value</th><th class="c-package">Package</th><th class="c-side">Side</th><th class="c-references">References</th><th class="c-plain-board">Plain board</th><th class="c-option-board">Option board</th><th class="c-note">Note</th></tr></thead>
+<tbody>
+<tr data-refs="C1 C2"><td class="c-row">1</td><td class="c-part-number">EX-C0603-1U0</td><td class="c-value">1uF</td><td class="c-package">0603</td><td class="c-side">Top, Bottom</td><td class="c-references">C1, C2</td><td class="c-plain-board">2</td><td class="c-option-board">2</td><td class="c-note">X7R, 16 V.</td></tr>
+<tr data-refs="D1"><td class="c-row">2</td><td class="c-part-number">EX-LED-G06</td><td class="c-value">GREEN</td><td class="c-package">0603</td><td class="c-side">Top</td><td class="c-references">D1</td><td class="c-plain-board">1</td><td class="c-option-board">1</td><td class="c-note">The cathode goes on the black pad marked K: the east pad, away from R1.</td></tr>
+<tr data-refs="R1"><td class="c-row">3</td><td class="c-part-number">EX-R0603-1K0</td><td class="c-value">1k</td><td class="c-package">0603</td><td class="c-side">Top</td><td class="c-references">R1</td><td class="c-plain-board">1</td><td class="c-option-board">1</td><td class="c-note"></td></tr>
+<tr data-refs="U1"><td class="c-row">4</td><td class="c-part-number">EX1133-33</td><td class="c-value">EX1133</td><td class="c-package">SOT-23-5</td><td class="c-side">Top</td><td class="c-references">U1</td><td class="c-plain-board">1</td><td class="c-option-board">1</td><td class="c-note">Top: a dot in the corner beside pin 1. Put the dot at the black pad.</td></tr>
+<tr data-refs="J1"><td class="c-row">5</td><td class="c-part-number">EX-HDR-103</td><td class="c-value">PWR</td><td class="c-package">PinHeader_1x03_P2.54mm</td><td class="c-side">Top</td><td class="c-references">J1</td><td class="c-plain-board">1</td><td class="c-option-board">1</td><td class="c-note">Through-hole: solder it from the bottom after reflow. Pin 1 is the square pad.</td></tr>
+<tr data-refs="C3"><td class="c-row">6</td><td class="c-part-number">EX-C0603-100N</td><td class="c-value">100nF</td><td class="c-package">0603</td><td class="c-side">Bottom</td><td class="c-references">Sensor option: C3</td><td class="c-plain-board">0</td><td class="c-option-board">1</td><td class="c-note"></td></tr>
+<tr data-refs="U2"><td class="c-row">7</td><td class="c-part-number">EX70-A</td><td class="c-value">EX70</td><td class="c-package">SOT-23</td><td class="c-side">Bottom</td><td class="c-references">Sensor option: U2</td><td class="c-plain-board">0</td><td class="c-option-board">1</td><td class="c-note">Pin 1 is on the side with two pads. Put it at the black pad.</td></tr>
+</tbody></table>
+<table>
+<caption>Not fitted (DNP): these places stay empty</caption>
+<thead><tr><th class="c-references">References</th><th class="c-value">Value</th><th class="c-part-number">Part number</th><th class="c-package">Package</th><th class="c-side">Side</th><th class="c-note">Note</th></tr></thead>
+<tbody>
+<tr data-refs="R2"><td class="c-references">R2</td><td class="c-value">0R</td><td class="c-part-number">EX-R0603-0R0</td><td class="c-package">0603</td><td class="c-side">Top</td><td class="c-note">0 Ω. It bypasses U1: fit it only with U1 removed.</td></tr>
+</tbody></table>
+<p>No part goes on: 1 test point, 2 mounting holes, 1 fiducial.</p>
+</section>
+</main>
+<script>
+(function () {
+  var each = function (list, f) { Array.prototype.forEach.call(list, f); };
+  var sheets = document.querySelectorAll('.sheet'), tabs = document.querySelectorAll('.tabs button');
+  var rows = document.querySelectorAll('tr[data-refs]');
+  function show(name) {
+    each(sheets, function (s) { s.classList.toggle('off', s.getAttribute('data-name') !== name); });
+    each(tabs, function (b) { b.classList.toggle('on', b.getAttribute('data-name') === name); });
+  }
+  function pick(row, scroll) {
+    each(document.querySelectorAll('.hl, .sel'), function (e) { e.classList.remove('hl'); e.classList.remove('sel'); });
+    row.classList.add('sel');
+    var first = null, seen = false;
+    row.getAttribute('data-refs').split(' ').forEach(function (ref) {
+      each(document.querySelectorAll('.sheet [data-ref="' + ref + '"]'), function (e) {
+        var sheet = e.closest('.sheet');
+        e.classList.add('hl');
+        first = first || sheet;
+        seen = seen || !sheet.classList.contains('off');
+      });
+    });
+    if (first && !seen) { show(first.getAttribute('data-name')); }
+    if (scroll) { row.scrollIntoView({block: 'center'}); }
+  }
+  each(tabs, function (b) { b.addEventListener('click', function () { show(b.getAttribute('data-name')); }); });
+  each(rows, function (row) { row.addEventListener('click', function () { pick(row, false); }); });
+  each(document.querySelectorAll('.sheet .part'), function (part) {
+    part.addEventListener('click', function () {
+      var ref = ' ' + part.getAttribute('data-ref') + ' ';
+      for (var i = 0; i < rows.length; i++) {
+        if ((' ' + rows[i].getAttribute('data-refs') + ' ').indexOf(ref) >= 0) { pick(rows[i], true); break; }
+      }
+    });
+  });
+  if (tabs.length) { show(tabs[0].getAttribute('data-name')); }
+})();
+</script>
+</body>
+</html>

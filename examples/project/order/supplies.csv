@@ -1,0 +1,4 @@
+Group,Item,What it is for,Quantity,Part number or product,Where,Price (USD),Status,Checked on,Note,Page
+Boards and stencil,"Demo board, bare",Four are built; five is the fab's minimum order,5,"hw/demo, 32 x 22 mm, 2 layers, 1.6 mm",Example Fab,,to order,2026-11-02,No price read: the quote form has to be filled in.,https://example.com/fab
+Boards and stencil,Stencil,Printing paste on the top side,1,"Frameless, 0.12 mm foil, top side only","Example Fab, with the boards",8,to order,2026-11-02,,https://example.com/fab/stencil
+Bench,"Jumper wires, 2.54 mm",Power in and sensor out at J1,1 pack of 10,EX-JW-10,Example Supply,3.50,in the drawer,2026-10-20,,

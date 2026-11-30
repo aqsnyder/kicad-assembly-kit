@@ -1,0 +1,18 @@
+{
+  "checked_on": "2026-11-02",
+  "groups": [
+    {
+      "name": "Boards and stencil",
+      "items": [
+        {"item": "Demo board, bare", "for": "Four are built; five is the fab's minimum order", "qty": "5", "part": "hw/demo, 32 x 22 mm, 2 layers, 1.6 mm", "where": "Example Fab", "price": "", "status": "to order", "note": "No price read: the quote form has to be filled in.", "url": "https://example.com/fab"},
+        {"item": "Stencil", "for": "Printing paste on the top side", "qty": "1", "part": "Frameless, 0.12 mm foil, top side only", "where": "Example Fab, with the boards", "price": "8", "status": "to order", "note": "", "url": "https://example.com/fab/stencil"}
+      ]
+    },
+    {
+      "name": "Bench",
+      "items": [
+        {"item": "Jumper wires, 2.54 mm", "for": "Power in and sensor out at J1", "qty": "1 pack of 10", "part": "EX-JW-10", "where": "Example Supply", "price": "3.50", "status": "in the drawer", "checked_on": "2026-10-20", "note": "", "url": ""}
+      ]
+    }
+  ]
+}

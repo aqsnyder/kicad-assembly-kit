@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <components>
+    <comp ref="C1">
+      <value>1uF</value>
+      <footprint>demo:C_0603_1608Metric</footprint>
+      <description>Input capacitor</description>
+      <fields>
+        <field name="MPN">EX-C0603-1U0</field>
+        <field name="Manufacturer">Example Parts</field>
+        <field name="Footprint">demo:C_0603_1608Metric</field>
+        <field name="Datasheet" />
+        <field name="Description">Input capacitor</field>
+      </fields>
+      <libsource lib="demo" part="C" description="" />
+      <property name="MPN" value="EX-C0603-1U0" />
+      <property name="Manufacturer" value="Example Parts" />
+      <property name="Sheetname" value="demo" />
+      <property name="Sheetfile" value="demo.kicad_sch" />
+      <sheetpath names="/" tstamps="/" />
+      <tstamps>6b882d05-2cd5-5411-a5b2-659e793910e9</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1" />
+            <pin num="2" />
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C2">
+      <value>1uF</value>
+      <footprint>demo:C_0603_1608Metric</footprint>
+      <description>Output capacitor</description>
+      <fields>
+        <field name="MPN">EX-C0603-1U0</field>
+        <field name="Manufacturer">Example Parts</field>
+        <field name="Footprint">demo:C_0603_1608Metric</field>
+        <field name="Datasheet" />
+        <field name="Description">Output capacitor</field>
+      </fields>
+      <libsource lib="demo" part="C" description="" />
+      <property name="MPN" value="EX-C0603-1U0" />
+      <property name="Manufacturer" value="Example Parts" />
+      <property name="Sheetname" value="demo" />
+      <property name="Sheetfile" value="demo.kicad_sch" />
+      <sheetpath names="/" tstamps="/" />
+      <tstamps>75fc2f1b-5bd6-563f-9c1d-3b6dd538b7b7</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1" />
+            <pin num="2" />
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C3">
+      <value>100nF</value>
+      <footprint>demo:C_0603_1608Metric</footprint>
+      <description>Sensor capacitor (option)</description>
+      <fields>
+        <field name="MPN">EX-C0603-100N</field>
+        <field name="Manufacturer">Example Parts</field>
+        <field name="Footprint">demo:C_0603_1608Metric</field>
+        <field name="Datasheet" />
+        <field name="Description">Sensor capacitor (option)</field>
+      </fields>
+      <libsource lib="demo" part="C" description="" />
+      <property name="MPN" value="EX-C0603-100N" />
+      <property name="Manufacturer" value="Example Parts" />
+      <property name="Sheetname" value="demo" />
+      <property name="Sheetfile" value="demo.kicad_sch" />
+      <sheetpath names="/" tstamps="/" />
+      <tstamps>a94b5744-5ab0-5f71-b484-0c5636c43d3f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1" />
+            <pin num="2" />
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="D1">
+      <value>GREEN</value>
+      <footprint>demo:LED_0603_1608Metric</footprint>
+      <description>Power LED</description>
+      <fields>
+        <field name="MPN">EX-LED-G06</field>
+        <field name="Manufacturer">Example Parts</field>
+        <field name="Footprint">demo:LED_0603_1608Metric</field>
+        <field name="Datasheet" />
+        <field name="Description">Power LED</field>
+      </fields>
+      <libsource lib="demo" part="LED" description="" />
+      <property name="MPN" value="EX-LED-G06" />
+      <property name="Manufacturer" value="Example Parts" />
+      <property name="Sheetname" value="demo" />
+      <property name="Sheetfile" value="demo.kicad_sch" />
+      <sheetpath names="/" tstamps="/" />
+      <tstamps>474cf6e8-addf-53ba-99b4-ac8cee9ff40f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1" />
+            <pin num="2" />
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="J1">
+      <value>PWR</value>
+      <footprint>demo:PinHeader_1x03_P2.54mm</footprint>
+      <description>Power in and sensor out</description>
+      <fields>
+        <field name="MPN">EX-HDR-103</field>
+        <field name="Manufacturer">Example Parts</field>
+        <field name="Footprint">demo:PinHeader_1x03_P2.54mm</field>
+        <field name="Datasheet" />
+        <field name="Description">Power in and sensor out</field>
+      </fields>
+      <libsource lib="demo" part="Conn_01x03" description="" />
+      <property name="MPN" value="EX-HDR-103" />
+      <property name="Manufacturer" value="Example Parts" />
+      <property name="Sheetname" value="demo" />
+      <property name="Sheetfile" value="demo.kicad_sch" />
+      <sheetpath names="/" tstamps="/" />
+      <tstamps>773735a7-cb25-5c56-82a7-da0a400382cb</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1" />
+            <pin num="2" />
+            <pin num="3" />
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R1">
+      <value>1k</value>
+      <footprint>demo:R_0603_1608Metric</footprint>
+      <description>LED resistor</description>
+      <fields>
+        <field name="MPN">EX-R0603-1K0</field>
+        <field name="Manufacturer">Example Parts</field>
+        <field name="Footprint">demo:R_0603_1608Metric</field>
+        <field name="Datasheet" />
+        <field name="Description">LED resistor</field>
+      </fields>
+      <libsource lib="demo" part="R" description="" />
+      <property name="MPN" value="EX-R0603-1K0" />
+      <property name="Manufacturer" value="Example Parts" />
+      <property name="Sheetname" value="demo" />
+      <property name="Sheetfile" value="demo.kicad_sch" />
+      <sheetpath names="/" tstamps="/" />
+      <tstamps>ab089e68-acac-5c69-b02a-2c6463afc12d</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1" />
+            <pin num="2" />
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R2">
+      <value>0R</value>
+      <footprint>demo:R_0603_1608Metric</footprint>
+      <description>Regulator bypass, not fitted</description>
+      <fields>
+        <field name="MPN">EX-R0603-0R0</field>
+        <field name="Manufacturer">Example Parts</field>
+        <field name="Footprint">demo:R_0603_1608Metric</field>
+        <field name="Datasheet" />
+        <field name="Description">Regulator bypass, not fitted</field>
+      </fields>
+      <libsource lib="demo" part="R" description="" />
+      <property name="MPN" value="EX-R0603-0R0" />
+      <property name="Manufacturer" value="Example Parts" />
+      <property name="Sheetname" value="demo" />
+      <property name="Sheetfile" value="demo.kicad_sch" />
+      <property name="dnp" />
+      <sheetpath names="/" tstamps="/" />
+      <tstamps>826d42f8-1586-590f-92d4-3b18a5f79a72</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1" />
+            <pin num="2" />
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="TP1">
+      <value>3V3</value>
+      <footprint>demo:TestPoint_Pad_D1.0mm</footprint>
+      <description>Test point</description>
+      <fields>
+        <field name="MPN" />
+        <field name="Manufacturer" />
+        <field name="Footprint">demo:TestPoint_Pad_D1.0mm</field>
+        <field name="Datasheet" />
+        <field name="Description">Test point</field>
+      </fields>
+      <libsource lib="demo" part="TestPoint" description="" />
+      <property name="MPN" value="" />
+      <property name="Manufacturer" value="" />
+      <property name="Sheetname" value="demo" />
+      <property name="Sheetfile" value="demo.kicad_sch" />
+      <property name="exclude_from_bom" />
+      <sheetpath names="/" tstamps="/" />
+      <tstamps>3aa610d6-c765-540a-9fec-816b72e2a3a4</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1" />
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="U1">
+      <value>EX1133</value>
+      <footprint>demo:SOT-23-5</footprint>
+      <description>3.3 V regulator</description>
+      <fields>
+        <field name="MPN">EX1133-33</field>
+        <field name="Manufacturer">Example Parts</field>
+        <field name="Footprint">demo:SOT-23-5</field>
+        <field name="Datasheet" />
+        <field name="Description">3.3 V regulator</field>
+      </fields>
+      <libsource lib="demo" part="LDO_SOT-23-5" description="" />
+      <property name="MPN" value="EX1133-33" />
+      <property name="Manufacturer" value="Example Parts" />
+      <property name="Sheetname" value="demo" />
+      <property name="Sheetfile" value="demo.kicad_sch" />
+      <sheetpath names="/" tstamps="/" />
+      <tstamps>906c22ba-4af0-5fd3-bc5e-20c5fec82a69</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1" />
+            <pin num="3" />
+            <pin num="2" />
+            <pin num="5" />
+            <pin num="4" />
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="U2">
+      <value>EX70</value>
+      <footprint>demo:SOT-23</footprint>
+      <description>Temperature sensor (option)</description>
+      <fields>
+        <field name="MPN">EX70-A</field>
+        <field name="Manufacturer">Example Parts</field>
+        <field name="Footprint">demo:SOT-23</field>
+        <field name="Datasheet" />
+        <field name="Description">Temperature sensor (option)</field>
+      </fields>
+      <libsource lib="demo" part="TempSensor_SOT-23" description="" />
+      <property name="MPN" value="EX70-A" />
+      <property name="Manufacturer" value="Example Parts" />
+      <property name="Sheetname" value="demo" />
+      <property name="Sheetfile" value="demo.kicad_sch" />
+      <sheetpath names="/" tstamps="/" />
+      <tstamps>63567379-7a9a-5f1d-a399-386df177b1c9</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1" />
+            <pin num="3" />
+            <pin num="2" />
+          </pins>
+        </unit>
+      </units>
+    </comp>
+  </components>
+</export>

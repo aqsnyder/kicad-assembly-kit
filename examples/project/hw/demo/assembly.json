@@ -1,0 +1,20 @@
+{
+  "options": [
+    {"name": "Sensor", "refs": ["U2", "C3"]}
+  ],
+  "remarks": [
+    "Four boards are built: three plain and one with the sensor option.",
+    "Reflow the top side first. C2 and the sensor parts on the bottom are soldered by hand afterwards.",
+    "The part numbers and their maker are made up: this board is an example for the tools, not a design to build."
+  ],
+  "notes": {
+    "U1": "Top: a dot in the corner beside pin 1. Put the dot at the black pad.",
+    "U2": "Pin 1 is on the side with two pads. Put it at the black pad.",
+    "D1": "The cathode goes on the black pad marked K: the east pad, away from R1.",
+    "J1": "Through-hole: solder it from the bottom after reflow. Pin 1 is the square pad.",
+    "R2": "0 Ω. It bypasses U1: fit it only with U1 removed.",
+    "EX-C0603-1U0": "X7R, 16 V."
+  },
+  "no_part": {"FID": "fiducial"},
+  "order_note": "Place the parts in the order of the rows, and J1 last."
+}
