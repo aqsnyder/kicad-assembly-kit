@@ -197,6 +197,7 @@ unknown key is an error, so a typo does not pass silently. The example's file:
 | `drawings` | list of `{"file", "title", "sheets"}` | For a panel of small boards: one drawing per entry instead of one per side, with both sides of that design on the page and a small overview that shows where the views lie. `file` names the SVG (letters, digits, `-` and `_`), `title` is its heading (default: the file's name), `sheets` lists schematic sheet names. Sheets of one entry must hold the same design: the first is drawn and the others are named beside it with their references. Every part must be on a sheet of one of the drawings. The pick list then has a section per drawing and a table for the whole panel |
 | `order_note` | text | A sentence added to the pick list's "Order of the rows" paragraph, such as where the order of placing the parts is written down |
 | `no_part` | object | What footprints that take no part are called, by reference prefix: `{"FID": "fiducial"}`. Built in: `TP` test point, `JP` solder jumper, `NT` net tie, `H` mounting hole, `MB` break-off tab, `LOGO` logo. The pick list counts them (`1 test point, 2 mounting holes, 1 fiducial`) and a drawing's key names them; a prefix that is not listed counts as "other footprint" |
+| `page` | text | `"A4"`, `"A3"` or `"A2"`: the size of a drawing's page, landscape. Default `"A4"`. A dense board whose drawings fit an A4 page at no scale needs a larger one |
 | `written_by` | text | How the outputs name what wrote them. Default `kicad-assembly`. A project that runs the tool from a script of its own names the script, so a reader knows what to run |
 
 A footprint takes a part unless it is left out of the BOM and has no part number (a test point) or is board-only (a
@@ -359,7 +360,7 @@ in one line (`kicad-assembly` shows the traceback instead when `ASSEMBLY_DEBUG` 
 - a two-pad part that would go on turned half round has differently named pins and no pad numbered 1, so its
   polarity cannot be marked;
 - a reference label would overlap another label, cover a footprint that is not its own or leave the page, two
-  leaders would cross, or the drawings fit an A4 page at no scale;
+  leaders would cross, or the drawings fit the page at no scale;
 - the settings name something the board does not have.
 
 `kicad-order-sheet` stops when a board folder has no single project, `kicad-cli` gives no netlist, a JSON file
@@ -369,7 +370,8 @@ cannot be read, or `partial` names a reference the schematic does not have.
 
 - **KiCad 10 files.** The tools read KiCad 10's board and schematic format; older formats are not tested. A board
   folder holds one `.kicad_pro`, with the board and the root sheet named after it.
-- **A4 landscape, one scale per board.** A very large or very dense board may fit at no scale; the run says so.
+- **Landscape, one scale per board.** A very large or very dense board may fit at no scale; the run says so. A larger
+  `page` than A4 helps.
 - Labels are placed with the upright box round a body, so on a part that is not at a right angle a label can lie
   beside the body instead of inside it.
 - The pick list counts a plain board and a board with every option, not each combination of options.

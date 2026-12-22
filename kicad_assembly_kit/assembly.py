@@ -11,7 +11,7 @@ usage:
 
 It reads the board and the schematic as text and writes into PROJECT_DIR/assembly:
 
-  <board>_top.svg, <board>_bottom.svg   one A4 page a side: the board as seen from that side (the bottom as it
+  <board>_top.svg, <board>_bottom.svg   one page a side: the board as seen from that side (the bottom as it
                     looks when the board is turned over left to right), every footprint's body and pads, and
                     every reference: inside the body where it fits, beside it with a leader where it does not.
                     A group of parts too small for that is drawn again, enlarged, as a detail view on the page
@@ -62,6 +62,8 @@ PROJECT_DIR/assembly.json holds what the files cannot say. Every key is optional
   no_part    {"FID": "fiducial"}: what the footprints that take no part are called, by reference prefix,
              besides the built-in TP (test point), JP (solder jumper), NT (net tie), H (mounting hole), MB
              (break-off tab) and LOGO (logo). The pick list counts them and the key of a drawing names them
+  page       "A4", "A3" or "A2": the size of a drawing's page, landscape (default: "A4"). A dense board whose
+             drawings fit an A4 page at no scale needs a larger one
   written_by    how the outputs name what wrote them (default: kicad-assembly). A project that runs the tool
              from a script of its own names that script here
 
@@ -93,15 +95,24 @@ TOOL = 'kicad-assembly'
 USAGE = 'kicad-assembly PROJECT_DIR... [--check] [--out DIR] [--settings FILE]'
 
 # ---------------------------------------------------------------- the page (mm)
-PAGE_W, PAGE_H = 297.0, 210.0
+PAGES = {'A4': (297.0, 210.0), 'A3': (420.0, 297.0), 'A2': (594.0, 420.0)}
 MARGIN = 6.0
 TITLE_H = 11.0
 LEGEND_H = 20.0
 CAP_H = 5.0                                    # a view's caption sits above it
 GAP = 6.0                                      # between views
-AX0, AX1 = MARGIN, PAGE_W - MARGIN
-AY0, AY1 = MARGIN + TITLE_H, PAGE_H - MARGIN - LEGEND_H
-AW, AH = AX1 - AX0, AY1 - AY0
+
+
+def set_page(size):
+    """The page of the project at hand. The views, labels, title and key go between AX0, AY0 and AX1, AY1."""
+    global PAGE, PAGE_W, PAGE_H, AX0, AX1, AY0, AY1, AW, AH
+    PAGE, (PAGE_W, PAGE_H) = size, PAGES[size]
+    AX0, AX1 = MARGIN, PAGE_W - MARGIN
+    AY0, AY1 = MARGIN + TITLE_H, PAGE_H - MARGIN - LEGEND_H
+    AW, AH = AX1 - AX0, AY1 - AY0
+
+
+set_page('A4')
 
 SCALES = [10, 9, 8, 7.5, 7, 6.5, 6, 5.5, 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1]
 DETAIL_SCALES = [16, 15, 14, 13, 12, 11.5, 11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7, 6.5, 6, 5.5, 5, 4.5, 4, 3.5, 3]
@@ -554,7 +565,8 @@ def read_schematic(root):
 
 
 # ---------------------------------------------------------------- a project: board, schematic, settings
-SETTING_KEYS = ('title', 'sides', 'options', 'notes', 'remarks', 'drawings', 'order_note', 'no_part', 'written_by')
+SETTING_KEYS = ('title', 'sides', 'options', 'notes', 'remarks', 'drawings', 'order_note', 'no_part', 'page',
+                'written_by')
 
 
 def read_settings(path, where):
@@ -568,6 +580,8 @@ def read_settings(path, where):
     unknown = sorted(set(cfg) - set(SETTING_KEYS))
     if unknown:
         raise RuntimeError('%s: unknown key %s (known: %s)' % (where, ', '.join(unknown), ', '.join(SETTING_KEYS)))
+    if str(cfg.get('page', 'A4')) not in PAGES:
+        raise RuntimeError('%s: "page" is %s, not %s' % (where, json.dumps(cfg['page']), ', '.join(sorted(PAGES))))
     return cfg
 
 
@@ -1685,7 +1699,7 @@ def make_drawings(prj):
             for dr in drawings:
                 dr.check()
             return drawings
-    raise RuntimeError('%s: the drawings fit an A4 page at no scale%s' % (prj.name, ' (%s)' % why if why else ''))
+    raise RuntimeError('%s: the drawings fit an %s page at no scale%s' % (prj.name, PAGE, ' (%s)' % why if why else ''))
 
 
 # ---------------------------------------------------------------- the pick list
@@ -1909,7 +1923,7 @@ svg.asm .part.hl .p1{fill:#111}
 svg.asm text.hl{fill:#d40000;font-weight:bold}
 .ptitle{display:none}
 @media print{
-@page{size:A4 landscape;margin:0}
+@page{size:%(page)s landscape;margin:0}
 body{display:block;height:auto}
 header,.tabs{display:none}
 .ptitle{display:block;font-size:16px;font-weight:bold;margin:0 0 6px}
@@ -1917,7 +1931,7 @@ main{display:block}
 #drawings{overflow:visible;padding:0;border:0}
 #list{overflow:visible;padding:10mm 12mm;border:0}
 .sheet,.sheet.off{display:block;break-after:page;page-break-after:always;break-inside:avoid}
-.sheet svg{border:0;width:297mm;height:209.5mm}
+.sheet svg{border:0;width:%(w)smm;height:%(h)smm}
 tr{break-inside:avoid;page-break-inside:avoid}
 tr.sel td,svg.asm .part.hl .body,svg.asm .part.hl .obody{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
@@ -1972,7 +1986,8 @@ def page(prj, drawings, svgs, doc):
     o = ['<!DOCTYPE html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
          '<meta name="viewport" content="width=device-width, initial-scale=1">',
          '<title>%s</title>' % esc('%s%s: assembly' % (prj.title, rev)),
-         '<style>%s</style>' % PAGE_CSS, '</head>', '<body>', '<header>',
+         '<style>%s</style>' % (PAGE_CSS.replace('%(page)s', PAGE).replace('%(w)s', n(PAGE_W))
+                                .replace('%(h)s', n(PAGE_H - 0.5))), '</head>', '<body>', '<header>',
          '<h1>%s</h1>' % esc('%s%s: assembly drawings and pick list' % (prj.title, rev)),
          '<p class="how">Click a row to mark its parts on the drawing. Click a part to find its row. The page '
          'prints as the drawings, one to a page, then the list.</p>', '</header>', '<main>',
@@ -2021,6 +2036,7 @@ def build(folder, out=None, shared=None, shared_name=''):
     """{path: text} of everything a run writes for one board folder, and a line that says what it holds. The
     files go into the folder's own assembly folder, or into out/<board>."""
     prj = Project(folder, shared, shared_name)
+    set_page(prj.cfg.get('page', 'A4'))
     drawings = make_drawings(prj)
     out = os.path.join(out, prj.name) if out else os.path.join(prj.dir, 'assembly')
     files = collections.OrderedDict()
