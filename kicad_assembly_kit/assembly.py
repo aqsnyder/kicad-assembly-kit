@@ -1646,6 +1646,8 @@ def make_drawings(prj):
         if left:
             raise RuntimeError('%s: on none of the drawings in assembly.json: %s' % (prj.name, compact(left)))
     else:
+        for fp in prj.fps:                       # a connector may stand out past the board's edge
+            bb = union(bb, fp.box)
         win = grow(bb, BOARD_MARGIN)
         for side in ('top', 'bottom'):
             unit = [fp for fp in prj.fps if fp.side == side]
