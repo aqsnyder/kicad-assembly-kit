@@ -72,6 +72,15 @@ class OutputTest(Case):
         self.assertEqual(sorted(os.listdir(os.path.join(p, 'assembly'))),
                          ['t_assembly.html', 't_pick_list.md', 't_top.svg'])
 
+    def test_a_part_past_the_board_edge_is_drawn(self):
+        # a USB-C socket: its body and its pads stand well out past the 40 x 30 mm outline
+        jack = part('J1', 44, 15, value='USB-C', mpn='T-USB', lib='t:USB_C',
+                    pads=(('1', -3, 0, 1, 1), ('2', 3, 0, 1, 1)))
+        p = self.project([part('R1', 10, 10), jack])
+        code, out, err = run(assembly.main, [p])
+        self.assertEqual((code, err), (0, ''))
+        self.assertIn('2 references placed', out)
+
     def test_title_and_revision_come_from_the_project(self):
         p = self.project(text_vars={'BOARD_NAME': 'Sensor head', 'REVISION': 'B2'})
         self.assertEqual(run(assembly.main, [p])[0], 0)

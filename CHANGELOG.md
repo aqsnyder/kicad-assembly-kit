@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `kicad-assembly`: a part that stands out past the board's edge, such as a USB-C socket, stopped the run with "lies in
+  none of the views". The drawing's page now takes in every part as well as the outline.
+
 ## [0.1.0] - 2026-11-29
 
 First version.
