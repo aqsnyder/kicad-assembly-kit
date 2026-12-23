@@ -223,11 +223,24 @@ class SettingsTest(Case):
                          settings={'drawings': [{'file': 'a', 'sheets': ['A']}]})
         self.fails([p], 'on none of the drawings in assembly.json: R2')
 
+    def test_page(self):
+        # more small parts than an A4 page has room to name; the page after it is A4 again
+        parts = [part('R%d' % (100 + 40 * j + i), 4 + 2.2 * i, 4 + 1.5 * j, lib='t:R_0402_1005Metric', pads=TINY)
+                 for j in range(16) for i in range(40)]
+        self.fails([self.project(parts, size=(96.0, 32.0))], 'the drawings fit an A4 page at no scale')
+        p = self.project(parts, name='u', size=(96.0, 32.0), settings={'page': 'A2'})
+        code, out, err = run(assembly.main, [p, self.project(name='v')])
+        self.assertEqual((code, err), (0, ''))
+        self.assertIn('width="594mm" height="420mm"', read_text(os.path.join(p, 'assembly', 'u_top.svg')))
+        self.assertIn('@page{size:A2 landscape', read_text(os.path.join(p, 'assembly', 'u_assembly.html')))
+        self.assertIn('width="297mm" height="210mm"', read_text(os.path.join(self.tmp, 'v', 'assembly', 'v_top.svg')))
+
     def test_settings_that_stop_the_run(self):
         five = [{'name': 'O%d' % i, 'refs': []} for i in range(5)]
         for settings, said in (
                 ({'colour': 'red'}, 't/assembly.json: unknown key colour (known: title, sides, options, notes, '
-                                    'remarks, drawings, order_note, no_part, written_by)'),
+                                    'remarks, drawings, order_note, no_part, page, written_by)'),
+                ({'page': 'A5'}, 't/assembly.json: "page" is "A5", not A2, A3, A4'),
                 ('{"title": ', 't/assembly.json is not valid JSON'),
                 ('[]', 't/assembly.json must hold one object'),
                 ({'sides': ['Top']}, '"sides" takes two names'),

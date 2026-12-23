@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `assembly.json`: `page` sets a drawing's page to A3 or A2 instead of A4, for a board so dense that its labels fit an A4
+  page at no scale.
+
 ### Fixed
 
 - `kicad-assembly`: a part that stands out past the board's edge, such as a USB-C socket, stopped the run with "lies in
