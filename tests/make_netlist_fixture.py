@@ -3,7 +3,8 @@ its components (the header holds the date and the path of the checkout, which mu
 
     python tests/make_netlist_fixture.py
 
-Needs KiCad 10. Run it after the example schematic changes; tests/test_kicad.py fails until it is run.
+Needs KiCad: 9, 10 or 11, which give the tools the same parts. Run it after the example schematic changes;
+tests/test_kicad.py fails until it is run.
 """
 import io
 import os

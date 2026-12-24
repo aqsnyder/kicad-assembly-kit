@@ -1,4 +1,4 @@
-"""Assembly drawings, pick lists and a component order sheet for KiCad 10 boards that are built by hand.
+"""Assembly drawings, pick lists and a component order sheet for KiCad 9, 10 and 11 boards that are built by hand.
 
 Commands (console scripts; each also runs as `python -m kicad_assembly_kit.<module>`):
 
@@ -6,8 +6,8 @@ Commands (console scripts; each also runs as `python -m kicad_assembly_kit.<modu
                                     part number, and an HTML page that shows them side by side
   kicad-order-sheet   order_sheet   what to buy for the builds: parts.csv, upload.csv, supplies.csv and a workbook
 
-Library modules: boardgeom (outline and footprints of a board file), sexp (reads a KiCad file as nested lists),
-cli (the command lines' helpers).
+Library modules: boardgeom (outline and footprints of a board file), schematic (the parts on a schematic's sheets),
+sexp (reads a KiCad file as nested lists), cli (the command lines' helpers).
 """
 __version__ = '0.1.0'
 

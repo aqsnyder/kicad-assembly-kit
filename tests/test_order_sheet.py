@@ -10,7 +10,7 @@ from unittest import mock
 from kicad_assembly_kit import order_sheet
 from kicad_assembly_kit.cli import split_args
 
-from ._util import read_text, run, tmpdir, tree_bytes
+from ._util import read_text, run, sheet, symbol, tmpdir, tree_bytes, write_pro, write_sheet
 
 try:
     import openpyxl
@@ -286,6 +286,48 @@ class NetlistTest(unittest.TestCase):
                 dict(ref='R1', value='1k', footprint='lib:R_0402_1005Metric', mpn='R-1K', maker='Maker', dnp=False,
                      no_bom=False),
                 dict(ref='R2', value='1k', footprint='lib:R_0402_1005Metric', mpn='', maker='', dnp=True, no_bom=True)])
+
+    def test_newest_kicad_is_used(self):
+        found = [r'C:\Program Files\KiCad\%s\bin\kicad-cli.exe' % v for v in ('9.0', '11.0', '10.0')]
+        with mock.patch.dict(os.environ), mock.patch.object(order_sheet.shutil, 'which', return_value=None), \
+                mock.patch.object(order_sheet.glob, 'glob', return_value=found), \
+                mock.patch.object(order_sheet.os.path, 'exists', side_effect=lambda p: p in found):
+            os.environ.pop('KICAD_CLI', None)
+            self.assertEqual(order_sheet.kicad_cli(), found[1])
+            os.environ['KICAD_CLI'] = 'my-kicad-cli'                         # unless one is named
+            self.assertEqual(order_sheet.kicad_cli(), 'my-kicad-cli')
+
+    def test_sheet_that_kicad_cannot_read(self):
+        # kicad-cli leaves out a sheet file of a newer KiCad and reports success: the order would lack its parts
+        def netlist(*refs):
+            def kicad(cmd, **_):
+                with io.open(cmd[cmd.index('-o') + 1], 'w', encoding='utf-8') as f:
+                    f.write('<export><components>%s</components></export>' % ''.join('<comp ref="%s"/>' % r for r in refs))
+                return mock.Mock(returncode=0, stdout='')
+            return mock.patch.object(order_sheet.subprocess, 'run', side_effect=kicad)
+
+        with tmpdir() as tmp, mock.patch.object(order_sheet, 'kicad_cli', return_value='kicad-cli'):
+            write_pro(tmp, 'x', ('x.kicad_sch', 'x', 'Main'), ('two.kicad_sch', 'id2', 'Second'))
+            write_sheet(tmp, 'x', symbol(('x', '/x', 'U1', 1)), sheet('a', 'A', 'new.kicad_sch'))
+            write_sheet(tmp, 'new', symbol(('x', '/x/a', 'U1', 2)), symbol(('y', '/y', 'U1'), ('x', '/x/a', 'C1')),
+                        symbol(('x', '/x/a', '#PWR01')), sheet('b', 'B', 'power.kicad_sch'))
+            write_sheet(tmp, 'power', symbol(('x', '/x/a/b', '#PWR02')))
+            write_sheet(tmp, 'two', symbol(('x', '/id2', 'R1')), sheet('c', 'C', 'low.kicad_sch'))
+            write_sheet(tmp, 'low', symbol(('x', '/id2/c', 'R2')), symbol(('x', '/id2/c', 'R3')))
+            with netlist('U1', 'C1', 'R1', 'R2', 'R3'):
+                self.assertEqual([c['ref'] for c in order_sheet.components(tmp)], ['U1', 'C1', 'R1', 'R2', 'R3'])
+            # U1 has a unit on another sheet too, and in another project C1 is a U1
+            for refs, said in ((('U1', 'R1', 'R2', 'R3'), 'C1 of new.kicad_sch'),
+                               (('U1', 'C1', 'R1'), 'R2, R3 of low.kicad_sch'),
+                               (('U1', 'R1'), 'C1 of new.kicad_sch; R2, R3 of low.kicad_sch')):
+                with netlist(*refs), self.assertRaises(RuntimeError) as ctx:
+                    order_sheet.components(tmp)
+                self.assertEqual(str(ctx.exception), 'kicad-cli left out parts of %s: %s. A newer KiCad is needed, or '
+                                 'the file is damaged' % (os.path.join(tmp, 'x.kicad_sch'), said))
+            os.remove(os.path.join(tmp, 'power.kicad_sch'))                   # kicad-cli passes over this one as well
+            with netlist('U1', 'C1', 'R1', 'R2', 'R3'), self.assertRaises(OSError) as ctx:
+                order_sheet.components(tmp)
+            self.assertIn('power.kicad_sch', str(ctx.exception))
 
     def test_components_needs_one_project_in_the_folder(self):
         with tmpdir() as tmp:

@@ -1,9 +1,10 @@
 # kicad-assembly-kit
 
-**Assembly drawings, a pick list and a component order sheet for KiCad 10 boards that are built by hand.**
+**Assembly drawings, a pick list and a component order sheet for KiCad 9, 10 and 11 boards that are built by hand.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Python 3.9 | 3.10 | 3.11 | 3.12 | 3.13](https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](pyproject.toml)
+[![Python 3.9 | 3.10 | 3.11 | 3.12 | 3.13 | 3.14](https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue.svg)](pyproject.toml)
+[![KiCad 9 | 10 | 11](https://img.shields.io/badge/KiCad-9%20%7C%2010%20%7C%2011-blue.svg)](#requirements)
 [![tests](https://github.com/aqsnyder/kicad-assembly-kit/actions/workflows/tests.yml/badge.svg)](https://github.com/aqsnyder/kicad-assembly-kit/actions/workflows/tests.yml)
 
 `kicad-assembly` draws each side of a board on an A4 page with every reference on it, writes a pick list with one
@@ -90,9 +91,12 @@ kicad_assembly_kit.assembly ...`), and `python -m kicad_assembly_kit` lists them
 | What | Needed for | Notes |
 |---|---|---|
 | **Python 3.9 or newer** | both commands | |
-| **KiCad 10** (`kicad-cli`) | `kicad-order-sheet` | it reads the schematics through `kicad-cli sch export netlist`. Found in `KICAD_CLI`, on `PATH` or in the default install folder |
-| nothing else | `kicad-assembly` | it reads the board and the schematic as text: no KiCad, no browser, standard library only |
+| **KiCad 9, 10 or 11** (`kicad-cli`) | `kicad-order-sheet` | it reads the schematics through `kicad-cli sch export netlist`. Found in `KICAD_CLI`, on `PATH` or in the default install folder (the newest one there). It must be as new as the KiCad that saved the schematics: an older one cannot read them, and the run stops |
+| nothing else | `kicad-assembly` | it reads the board and the schematic as text, as KiCad 9, 10 and 11 save them: no KiCad, no browser, standard library only |
 | `openpyxl` | `order-sheet.xlsx` | installed with the package. Without it the CSV files are still written |
+
+Tested with KiCad 9.0.9, 10.0.9 and 11.0.0 RC1. A board gives the same drawings, byte for byte, whichever of them
+saved it, so opening a project in a newer KiCad does not make the committed files stale.
 
 ## Quick start
 
@@ -363,20 +367,24 @@ in one line (`kicad-assembly` shows the traceback instead when `ASSEMBLY_DEBUG` 
   leaders would cross, or the drawings fit the page at no scale;
 - the settings name something the board does not have.
 
-`kicad-order-sheet` stops when a board folder has no single project, `kicad-cli` gives no netlist, a JSON file
-cannot be read, or `partial` names a reference the schematic does not have.
+`kicad-order-sheet` stops when a board folder has no single project, `kicad-cli` gives no netlist, a sheet file is
+missing, a JSON file cannot be read, or `partial` names a reference the schematic does not have. It also compares the
+netlist with the sheet files, and stops when `kicad-cli` left out a part because its sheet was saved by a newer KiCad or
+is damaged.
 
 ## Limitations
 
-- **KiCad 10 files.** The tools read KiCad 10's board and schematic format; older formats are not tested. A board
-  folder holds one `.kicad_pro`, with the board and the root sheet named after it.
+- **KiCad 9, 10 and 11 files.** Older formats are not tested. A board folder holds one `.kicad_pro`, with the board
+  and the root sheet named after it.
 - **Landscape, one scale per board.** A very large or very dense board may fit at no scale; the run says so. A larger
   `page` than A4 helps.
 - Labels are placed with the upright box round a body, so on a part that is not at a right angle a label can lie
   beside the body instead of inside it.
 - The pick list counts a plain board and a board with every option, not each combination of options.
-- With `drawings`, each sheet named needs a schematic file of its own. One file used for two sheets is not told
-  apart.
+- Since KiCad 10 a project can have several sheets at the top. `kicad-assembly` reads all of them. KiCad 9 reads only
+  the first, so with KiCad 9 `kicad-order-sheet` stops at such a project if the others have parts.
+- In a pad of a free shape, a ring is drawn as a full disc, and lines and arcs are left out.
+- With `drawings`, sheets go by their names: two sheets with the same name are not told apart.
 - After a drawing is renamed in the settings, delete the old file by hand: the tool does not.
 - The `Package` column knows the chip sizes 0201 to 1206 and a handful of IC package names. Anything else shows the
   footprint's name.
@@ -386,8 +394,8 @@ cannot be read, or `partial` names a reference the schematic does not have.
 
 ## Contributing
 
-Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). The tests need no KiCad; four more
-run through `kicad-cli` when KiCad 10 is installed and skip themselves otherwise.
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). The tests need no KiCad; seven more
+run through `kicad-cli` when KiCad 9, 10 or 11 is installed and skip themselves otherwise.
 
 ## License and credits
 

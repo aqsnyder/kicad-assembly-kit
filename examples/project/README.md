@@ -24,6 +24,7 @@ with the option.
 
 It is an example for the tools, not a design to build:
 
+- The files are in KiCad 9's format, which KiCad 9, 10 and 11 open.
 - The part numbers, their maker, the distributor, the prices and the stock are made up.
 - The board is placed and not routed.
 - The symbols and footprints live in the schematic and the board file; there is no library. KiCad opens the project,

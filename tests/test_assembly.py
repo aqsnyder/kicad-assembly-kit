@@ -4,9 +4,9 @@ import os
 import re
 import unittest
 
-from kicad_assembly_kit import assembly
+from kicad_assembly_kit import assembly, sexp
 
-from ._util import part, read_text, run, tmpdir, tree_bytes, write_project
+from ._util import part, read_text, run, tmpdir, tree_bytes, write_pro, write_project
 
 LED = dict(value='RED', mpn='T-LED-R', lib='t:LED_0603_1608Metric', pins={'1': 'K', '2': 'A'})
 CAP = dict(value='1u', mpn='T-C-1U0', lib='t:C_0603_1608Metric')
@@ -131,6 +131,80 @@ class OutputTest(Case):
             self.assertNotIn(self.tmp.encode('utf-8'), data)
 
 
+class KiCadVersionTest(Case):
+    """The same board as KiCad 9, 10 and 11 write it gives the same files."""
+    PARTS = (part('R1', 10, 10, rot=30), part('C1', 22, 10, rot=-90, **CAP), part('D1', 28, 10, rot=180, **LED),
+             part('J1', 12, 20, value='Pins', mpn='T-PINS', lib='t:Pins', tht=True, body=(8, 2.5), rot=90,
+                  pads=tuple((str(i + 1), -2.54 + 2.54 * i, 0, 1.7, 1.7) for i in range(3))),
+             part('C2', 24, 20, side='bottom', rot=45, **CAP), part('R2', 32, 20, dnp=True))
+
+    def files(self, parts, folder, **kw):
+        return assembly.build(self.project(parts, folder=folder, **kw))
+
+    def test_the_three_formats(self):
+        out = [self.files(self.PARTS, 'k%d' % v, kicad=v) for v in (9, 10, 11)]
+        texts = [list(files.values()) for files, said in out]
+        self.assertEqual(len(texts[0]), 4)
+        self.assertEqual(texts[0], texts[1])
+        self.assertEqual(texts[1], texts[2])
+
+    def test_the_order_a_board_was_saved_in(self):
+        lines = ['(fp_line (start %s) (end %s) (layer "F.Fab"))' % v for v in (
+            ('-0.8 -0.4', '0.8 -0.4'), ('0.8 -0.4', '0.8 0.4'), ('0.8 0.4', '-0.8 0.4'), ('-0.8 0.4', '-0.8 -0.4'))]
+        texts = []
+        for i, some in enumerate((lines, lines[::-1], lines[2:] + lines[:2])):
+            p = self.project([part('R1', 10, 10, rot=30)], folder='o%d' % i)
+            pcb = os.path.join(p, 't.kicad_pcb')
+            text = read_text(pcb).replace('(fp_rect (start -0.8 -0.4) (end 0.8 0.4) (layer "F.Fab"))', ' '.join(some))
+            self.assertIn('fp_line', text)
+            with open(pcb, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(text)
+            texts.append(list(assembly.build(p)[0].values()))
+        self.assertEqual(texts[0], texts[1])
+        self.assertEqual(texts[0], texts[2])
+
+    def test_a_scaled_footprint(self):
+        # a footprint at twice its size is drawn as one that was made twice as large
+        big = dict(rot=30, body=(6, 5), pads=(('1', -2, -1, 1, 2), ('2', 2, -1, 1, 2), ('3', 2, 1, 1, 1)))
+        half = dict(rot=30, body=(3, 2.5), pads=(('1', -1, -0.5, 0.5, 1), ('2', 1, -0.5, 0.5, 1), ('3', 1, 0.5, 0.5, 0.5)),
+                    scale=(2, 2))
+        for tht in (False, True):
+            a = self.files([part('U1', 20, 15, tht=tht, **half)], 'half', kicad=11)
+            b = self.files([part('U1', 20, 15, tht=tht, **big)], 'big', kicad=11)
+            self.assertEqual(list(a[0].values()), list(b[0].values()))
+            self.assertEqual(a[1], b[1])
+
+
+class PadTest(unittest.TestCase):
+    def pad(self, text, scale='1 1'):
+        fp = assembly.Footprint(sexp.parse(
+            '(footprint "t:X" (layer "F.Cu") (transform (translate 10 20) (rotate 0) (scale %s)) '
+            '(property "Reference" "X1") %s)' % (scale, text)))
+        return fp.pads[0]
+
+    def test_copper_beside_its_hole(self):
+        text = '(pad "1" thru_hole rect (at 1 0 90) (size 4 2) (drill 1 (offset 1 0)) (layers "*.Cu"))'
+        for scale, k in (('1 1', 1), ('2 2', 2)):
+            p = self.pad(text, scale)
+            self.assertEqual((p.pos, p.drill), ((10 + k, 20.0), k))          # the hole, and the copper 1 mm up from it
+            self.assertEqual([round(v, 6) for v in p.box], [10, 20 - 3 * k, 10 + 2 * k, 20 + k])
+
+    def test_the_shapes_of_a_custom_pad_go_round_the_same_way(self):
+        # drawn as one path: a shape that goes round the other way would leave a hole where the two overlap
+        p = self.pad('(pad "1" smd custom (at 0 0) (size 1 1) (layers "F.Cu") (options (anchor circle)) (primitives '
+                     '(gr_poly (pts (xy 0 0) (xy 0 1) (xy 2 1) (xy 2 0)) (width 0) (fill yes)) '
+                     '(gr_poly (pts (xy 0 0) (xy 2 0) (xy 2 -1) (xy 0 -1)) (width 0) (fill yes)) '
+                     '(gr_circle (center 2 0) (end 3 0) (width 0) (fill yes))))')
+        view = assembly.View('main', 'top', (0, 0, 40, 40), 1)
+        way = []
+        for s in p.shapes():
+            d = view.shape(s)
+            pts = [tuple(float(v) for v in q) for q in re.findall(r'(-?[\d.]+) (-?[\d.]+)(?= [LAZ]|$)', d)]
+            way.append(assembly.poly_area(pts) > 0)
+        self.assertEqual(way, [True] * 4)
+        self.assertEqual([round(v, 6) for v in p.box], [9.5, 19.0, 13.0, 21.0])
+
+
 class SettingsTest(Case):
     def test_options_notes_remarks_and_sides(self):
         p = self.project(settings={
@@ -217,6 +291,31 @@ class SettingsTest(Case):
         self.assertIn('Each takes 1 part; 1 place stays empty.\n', text)
         self.assertIn('| Part number | Value | Package | Unit A (x2) | unit_b | Panel |\n', text)
         self.assertIn('| T-R-1K0 | 1k | 0603 | 1 |  | 2 |\n', text)
+        # A1 and A2 can also be two uses of one sheet file: the same drawings and list
+        for name in ('a1', 't'):
+            path = os.path.join(p, name + '.kicad_sch')
+            text = re.sub(r'\(path "/root/u-A1" \(reference "(\w)(\d)"\) \(unit 1\)\)', r'\g<0>'
+                          r' (path "/root/u-A2" (reference "\g<1>1\2") (unit 1))', read_text(path))
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(text.replace('a2.kicad_sch', 'a1.kicad_sch'))
+        os.remove(os.path.join(p, 'a2.kicad_sch'))
+        self.assertEqual(run(assembly.main, [p, '--check'])[::2], (0, ''))
+
+    def test_several_sheets_at_the_top(self):
+        # a project of KiCad 10 or 11 can have them; a drawing can be of one of them, by its name
+        p = self.project([part('R1', 10, 10), part('R2', 20, 10, sheet='B')], settings={
+            'drawings': [{'file': 'one', 'sheets': ['Main']}, {'file': 'two', 'sheets': ['Second']}]})
+        write_pro(p, 't', ('t.kicad_sch', 'root', 'Main'), ('b.kicad_sch', 'id2', 'Second'))
+        for name, old, new in (('t', '(sheet ', '(no_sheet '), ('b', '"/root/u-B"', '"/id2"')):
+            path = os.path.join(p, name + '.kicad_sch')
+            text = read_text(path)
+            self.assertIn(old, text)
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(text.replace(old, new))
+        self.assertEqual(run(assembly.main, [p])[::2], (0, ''))
+        for name, ref in (('one', 'R1'), ('two', 'R2')):
+            svg = read_text(os.path.join(p, 'assembly', name + '.svg'))
+            self.assertEqual(set(re.findall(r'data-ref="(\w+)"', svg)), {ref})
 
     def test_a_part_on_no_drawing_stops_the_run(self):
         p = self.project([part('R1', 10, 10, sheet='A'), part('R2', 20, 10, sheet='B')],
@@ -339,12 +438,18 @@ class CommandLineTest(Case):
             with self.subTest(said=said):
                 self.fails([self.project(parts)], 'board and schematic differ (update the board from the schematic)',
                            said)
+        p = self.project([part('R1', 10, 10, value='~', sch={'value': ''}), part('R2', 20, 10)])     # no value: KiCad
+        self.assertEqual(run(assembly.main, [p])[0], 0)                                              # writes ~ on the
+        self.assertIn('| 1 | T-R-1K0 | 1k | 0603 | Top | R1, R2 | 2 |  |\n', self.pick_list(p))      # board
+        svg = read_text(os.path.join(p, 'assembly', 't_top.svg'))
+        self.assertEqual(re.findall(r'<title>(R\d.*?)</title>', svg), ['R1, T-R-1K0', 'R2: 1k, T-R-1K0'])
         p = self.project([part('R1', 10, 10), part('R2', 20, 10)])
         pcb = os.path.join(p, 't.kicad_pcb')
         text = read_text(pcb)
         with open(pcb, 'w', encoding='utf-8', newline='\n') as f:
             f.write(text[:text.index('(footprint', text.index('(footprint') + 1)] + ')\n')
         self.fails([p], 'R2 in the schematic and not on the board')
+        self.fails([self.project([])], 't.kicad_pcb has no footprints')
 
     def test_out_writes_each_board_into_its_own_folder(self):
         a, b = self.project(name='a'), self.project(name='b')
