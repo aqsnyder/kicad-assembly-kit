@@ -50,8 +50,9 @@ the schematic field "MPN", the maker the field "Manufacturer"; a symbol with no 
 sheet of the workbook and not on the order. Prices are in US dollars and are the price break at or below the
 quantity bought.
 
-Standard library and kicad-cli (KICAD_CLI, PATH or the default install folder). Run it with the projects closed
-in KiCad.
+Standard library and kicad-cli of KiCad 9, 10 or 11 (KICAD_CLI, PATH or the default install folder: the newest
+there). Run it with the projects closed in KiCad. A KiCad older than the one that saved a sheet cannot read it: the run
+stops, and names the sheet and its parts if it is not the root.
 """
 import collections
 import csv
@@ -66,6 +67,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
+from . import schematic
 from .cli import shown_path, split_args
 
 TOOL = 'kicad-order-sheet'
@@ -87,12 +89,12 @@ def kicad_cli():
         return exe
 
     def version(c):
-        return [int(n) for n in re.findall(r'\d+', c.split(os.sep)[-3])]
+        return [int(n) for n in re.findall(r'\d+', c.split('\\')[-3])]
     for c in sorted(glob.glob(r'C:\Program Files\KiCad\*\bin\kicad-cli.exe'), key=version, reverse=True) + \
             ['/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli']:
         if os.path.exists(c):
             return c
-    raise RuntimeError('kicad-cli not found: install KiCad 10 or set KICAD_CLI')
+    raise RuntimeError('kicad-cli not found: install KiCad (9, 10 or 11) or set KICAD_CLI')
 
 
 def natural(ref):
@@ -157,7 +159,15 @@ def components(folder, said=None):
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
         if r.returncode or not os.path.exists(xml):
             raise RuntimeError('no netlist of %s:\n%s' % (sch, r.stdout))
-        return read_netlist(xml)
+        out = read_netlist(xml)
+        refs, lacks = {c['ref'] for c in out}, collections.OrderedDict()
+        for use in schematic.read(sch, refs)[0]:     # kicad-cli leaves out a sheet file it cannot read without an error
+            if use.ref not in refs:
+                lacks.setdefault(os.path.basename(use.file), set()).add(use.ref)
+        if lacks:
+            raise RuntimeError('kicad-cli left out parts of %s: %s. A newer KiCad is needed, or the file is damaged'
+                               % (sch, '; '.join('%s of %s' % (compact(r), f) for f, r in lacks.items())))
+        return out
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

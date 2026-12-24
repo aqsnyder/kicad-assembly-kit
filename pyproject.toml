@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kicad-assembly-kit"
 version = "0.1.0"
-description = "Assembly drawings, a pick list and a component order sheet for KiCad 10 boards that are built by hand: one A4 drawing a side with every reference on it, one pick-list row per part number, and what to buy for the builds."
+description = "Assembly drawings, a pick list and a component order sheet for KiCad 9, 10 and 11 boards that are built by hand: one A4 drawing a side with every reference on it, one pick-list row per part number, and what to buy for the builds."
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}
@@ -29,6 +29,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
     "Topic :: Utilities",
 ]

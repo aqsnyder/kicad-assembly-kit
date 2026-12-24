@@ -8,7 +8,8 @@
 
 A list is a Python list whose first item is its keyword. A quoted string is a str with its escapes undone, and an
 unquoted atom (a keyword or a number) is a Sym, which is a str too: compare either with ==, and turn a number into
-one with float(). Nothing here writes a file.
+one with float(). Early KiCad 9 left out one opening parenthesis in a board with teardrops; it is put back, as KiCad
+does. Nothing here writes a file.
 """
 import re
 
@@ -34,6 +35,9 @@ def parse(text):
         elif tok[0] == '"':
             cur.append(re.sub(r'\\(.)', lambda m: _UNESC.get(m.group(1), m.group(0)), tok[1:-1]))
         else:
+            if tok == 'filter_ratio' and cur:            # early KiCad 9: "(curved_edges no)filter_ratio 0.9)"
+                stack.append(cur)
+                cur = []
             cur.append(Sym(tok))
     assert not stack and len(cur) == 1, 'unbalanced parentheses'
     return cur[0]

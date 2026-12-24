@@ -9,7 +9,7 @@ usage:
   --settings FILE  settings for every board folder given (the keys of assembly.json, below). A board's own
                    assembly.json wins, key by key
 
-It reads the board and the schematic as text and writes into PROJECT_DIR/assembly:
+It reads the board and the schematic, as KiCad 9, 10 and 11 save them, as text and writes into PROJECT_DIR/assembly:
 
   <board>_top.svg, <board>_bottom.svg   one page a side: the board as seen from that side (the bottom as it
                     looks when the board is turned over left to right), every footprint's body and pads, and
@@ -86,7 +86,7 @@ import os
 import re
 import sys
 
-from . import boardgeom
+from . import boardgeom, schematic
 from . import sexp as D
 from .cli import shown_path, split_args
 from .order_sheet import compact, natural, package
@@ -262,10 +262,6 @@ def shape_pts(s):
 
 
 # ---------------------------------------------------------------- the board
-def _xy(node):
-    return (float(node[1]), float(node[2]))
-
-
 class Pad(object):
     def __init__(self, node, fp):
         self.num = str(node[1])
@@ -275,14 +271,17 @@ class Pad(object):
         self.local = (float(at[1]), float(at[2]))
         self.pos = fp.place(self.local)
         self.angle = float(at[3]) if len(at) > 3 else 0.0          # the file gives it in the board's frame
+        turned = self.angle - fp.rot
+        kx, ky = boardgeom.size_scale(fp.scale, turned, self.shape == 'circle')
         size = D.first(node, 'size')
-        self.w, self.h = float(size[1]), float(size[2])
+        self.w, self.h = float(size[1]) * kx, float(size[2]) * ky
         rr = D.first(node, 'roundrect_rratio')
         self.rr = float(rr[1]) if rr else 0.0
-        drill = D.first(node, 'drill')
-        nums = [float(v) for v in drill[1:] if not isinstance(v, list) and re.match(r'^-?[\d.]+$', str(v))] \
-            if drill else []
-        self.drill = max(nums) if nums else 0.0
+        self.drill = boardgeom.drill_size(node, fp.scale, turned)
+        shift = D.first(D.first(node, 'drill') or [], 'offset')
+        self.centre = self.pos                   # of the copper: a pad can lie to one side of its hole
+        if shift is not None:
+            self.centre = self.loc((float(shift[1]) * kx, float(shift[2]) * ky))
         layers = D.first(node, 'layers')
         self.layers = [str(v) for v in layers[1:]] if layers else []
         self.anchor = 'rect'
@@ -294,15 +293,8 @@ class Pad(object):
         for g in (prims[1:] if prims else []):
             if not isinstance(g, list):
                 continue
-            k = str(g[0])
-            if k == 'gr_poly':
-                self.prims.append(('poly', [_xy(p) for p in D.find(D.first(g, 'pts'), 'xy')]))
-            elif k == 'gr_circle':
-                c, e = _xy(D.first(g, 'center')), _xy(D.first(g, 'end'))
-                self.prims.append(('circle', c, math.hypot(e[0] - c[0], e[1] - c[1])))
-            elif k == 'gr_rect':
-                (x0, y0), (x1, y1) = _xy(D.first(g, 'start')), _xy(D.first(g, 'end'))
-                self.prims.append(('poly', [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]))
+            if str(g[0]) in ('gr_poly', 'gr_circle', 'gr_rect'):
+                self.prims.append(boardgeom.moved(boardgeom.graphic(g), lambda q: (q[0] * kx, q[1] * ky), (kx, ky)))
         self._box = None
 
     def on(self, side, layer='Cu'):
@@ -311,24 +303,27 @@ class Pad(object):
 
     def loc(self, q):
         t = turn(q, self.angle)
-        return (self.pos[0] + t[0], self.pos[1] + t[1])
+        return (self.centre[0] + t[0], self.centre[1] + t[1])
 
     def shapes(self):
         """What the pad's copper looks like, in board mm: ('circle', c, r), ('rrect', c, w, h, r, angle) for a
-        rectangle with corner radius r (0: square corners, half the short side: an oval), ('poly', points)."""
+        rectangle with corner radius r (0: square corners, half the short side: an oval), ('poly', points). The
+        shapes of a custom pad overlap: all of them go round the same way, or the overlap would be drawn empty."""
         out = []
         sh = self.anchor if self.shape == 'custom' else self.shape
-        if sh == 'circle':
-            out.append(('circle', self.pos, self.w / 2.0))
+        if self.shape == 'custom' and sh == 'circle':
+            out.append(('rrect', self.centre, self.w, self.w, self.w / 2.0, self.angle))
+        elif sh == 'circle':
+            out.append(('circle', self.centre, self.w / 2.0))
         else:
             r = self.rr * min(self.w, self.h) if sh == 'roundrect' else min(self.w, self.h) / 2.0 if sh == 'oval' \
                 else 0.0
-            out.append(('rrect', self.pos, self.w, self.h, r, self.angle))
+            out.append(('rrect', self.centre, self.w, self.h, r, self.angle))
         for p in self.prims:
             if p[0] == 'poly':
-                out.append(('poly', [self.loc(q) for q in p[1]]))
+                out.append(('poly', [self.loc(q) for q in (p[1] if poly_area(p[1]) > 0 else p[1][::-1])]))
             else:
-                out.append(('circle', self.loc(p[1]), p[2]))
+                out.append(('rrect', self.loc(p[1]), 2 * p[2], 2 * p[2], p[2], self.angle))
         return out
 
     @property
@@ -338,7 +333,8 @@ class Pad(object):
             for s in self.shapes():
                 if s[0] == 'rrect':
                     hw, hh = s[2] / 2.0, s[3] / 2.0
-                    pts += [self.loc(q) for q in ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh))]
+                    pts += [(s[1][0] + q[0], s[1][1] + q[1]) for q in (
+                        turn(c, self.angle) for c in ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)))]
                 else:
                     pts += shape_pts(s)
             if self.kind == 'np_thru_hole' and self.drill:
@@ -351,9 +347,7 @@ class Pad(object):
 class Footprint(object):
     def __init__(self, node):
         self.lib = str(node[1])
-        at = D.first(node, 'at')
-        self.x, self.y = float(at[1]), float(at[2])
-        self.rot = float(at[3]) if len(at) > 3 else 0.0
+        self.x, self.y, self.rot, self.scale = boardgeom.placement(node)
         self.side = 'bottom' if str(D.first(node, 'layer')[1]).startswith('B.') else 'top'
         props = collections.OrderedDict((str(p[1]), str(p[2])) for p in D.find(node, 'property'))
         self.ref, self.value = props.get('Reference', ''), props.get('Value', '')
@@ -364,14 +358,15 @@ class Footprint(object):
         self.pads = [Pad(g, self) for g in D.find(node, 'pad')]
         pre = 'B.' if self.side == 'bottom' else 'F.'
         self.fab, self.silk, self.court = [], [], []
-        for g in node[2:]:
-            if not isinstance(g, list) or str(g[0]) not in ('fp_line', 'fp_rect', 'fp_poly', 'fp_circle', 'fp_arc'):
+        for g in boardgeom.in_order(node[2:], self.place):
+            shape = boardgeom.graphic(g)
+            if shape is None:
                 continue
             layer = D.first(g, 'layer')
             name = str(layer[1]) if layer else ''
             if name in (pre + 'Fab', pre + 'SilkS', pre + 'CrtYd'):
                 (self.fab if name.endswith('Fab') else self.silk if name.endswith('SilkS') else self.court).append(
-                    self._shape(g))
+                    self._shape(shape))
         # set later, from the schematic and the settings
         self.kind = 'fitted'                     # fitted, dnp or none (takes no part)
         self.option = None                       # index into the settings' options
@@ -389,28 +384,17 @@ class Footprint(object):
         self.length = max(lb[2] - lb[0], lb[3] - lb[1])
         self.area = (lb[2] - lb[0]) * (lb[3] - lb[1])
 
-    def place(self, p):
-        q = turn(p, self.rot)
-        return (self.x + q[0], self.y + q[1])
+    place = boardgeom.Footprint.place
 
-    def _shape(self, g):
-        kind = str(g[0])[3:]
-        if kind == 'line':
-            return ('line', self.place(_xy(D.first(g, 'start'))), self.place(_xy(D.first(g, 'end'))))
-        if kind == 'rect':
-            (x0, y0), (x1, y1) = _xy(D.first(g, 'start')), _xy(D.first(g, 'end'))
-            return ('poly', [self.place(p) for p in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))])
-        if kind == 'arc':
-            return ('pline', boardgeom.arc_points(*[self.place(_xy(D.first(g, k))) for k in ('start', 'mid', 'end')]))
-        if kind == 'circle':
-            c, e = _xy(D.first(g, 'center')), _xy(D.first(g, 'end'))
-            return ('circle', self.place(c), math.hypot(e[0] - c[0], e[1] - c[1]))
-        return ('poly', [self.place(_xy(p)) for p in D.find(D.first(g, 'pts'), 'xy')])
+    def _shape(self, shape):
+        s = boardgeom.moved(shape, self.place, self.scale)
+        return ('pline', boardgeom.arc_points(*s[1:])) if s[0] == 'arc' else s
 
     def _rect(self, pts):
-        """The rectangle around points, square to the footprint's own axes."""
+        """The rectangle around points of the board, square to the footprint's own axes."""
         loc = aabb([turn((p[0] - self.x, p[1] - self.y), -self.rot) for p in pts])
-        return [self.place(p) for p in ((loc[0], loc[1]), (loc[2], loc[1]), (loc[2], loc[3]), (loc[0], loc[3]))]
+        return [(self.x + q[0], self.y + q[1]) for q in (turn(p, self.rot) for p in (
+            (loc[0], loc[1]), (loc[2], loc[1]), (loc[2], loc[3]), (loc[0], loc[3])))]
 
     def _body(self):
         """The body outline: the Fab layer's closed outline, else the box round what the Fab layer draws, else
@@ -508,59 +492,24 @@ def _lib_pins(node, out):
     return out
 
 
-def read_schematic(root):
-    """{reference: value, mpn, maker, dnp, no_bom, sheet, pins} for every symbol that goes on the board, and
-    the sheet names in page order of reading."""
-    parts, sheets, done = collections.OrderedDict(), [], set()
+def read_schematic(root, known=()):
+    """{reference: value, mpn, maker, dnp, no_bom, sheet, pins} for every symbol that goes on the board, and the
+    sheet names. known: the references on the board."""
+    parts = collections.OrderedDict()
+    uses, sheets = schematic.read(root, known)
+    for use in uses:
+        s = use.node
+        props = dict((str(p[1]), str(p[2])) for p in D.find(s, 'property'))
 
-    def walk(path, names):
-        if path in done:
-            return
-        done.add(path)
-        tree = D.parse(io.open(path, encoding='utf-8').read())
-        libs = dict((str(x[1]), x) for x in D.find(D.first(tree, 'lib_symbols') or [], 'symbol'))
-        for s in D.find(tree, 'symbol'):
-            props = dict((str(p[1]), str(p[2])) for p in D.find(s, 'property'))
-
-            def flag(k, default):
-                node = D.first(s, k)
-                return default if node is None else str(node[1]) == 'yes'
-            if not flag('on_board', True):
-                continue
-            refs = []
-            inst = D.first(s, 'instances')
-            for prj in (D.find(inst, 'project') if inst else []):
-                for p in D.find(prj, 'path'):
-                    ref = D.first(p, 'reference')
-                    if ref is not None:
-                        refs.append((str(ref[1]), str(p[1])))
-            if not refs:
-                refs = [(props.get('Reference', ''), '')]
-            lib = None
-            for k in ('lib_name', 'lib_id'):
-                node = D.first(s, k)
-                if lib is None and node is not None:
-                    lib = libs.get(str(node[1]))
-            pins = _lib_pins(lib, {})
-            for ref, where in refs:
-                if not ref or ref.startswith('#'):
-                    continue
-                d = parts.setdefault(ref, dict(value=props.get('Value', ''), mpn=props.get('MPN', '').strip(),
-                                               maker=props.get('Manufacturer', '').strip(),
-                                               dnp=flag('dnp', False), no_bom=not flag('in_bom', True),
-                                               sheet=names.get(where.rstrip('/').split('/')[-1], ''), pins={}))
-                d['pins'].update(pins)
-        for sh in D.find(tree, 'sheet'):
-            props = dict((str(p[1]), str(p[2])) for p in D.find(sh, 'property'))
-            uid = D.first(sh, 'uuid')
-            if uid is not None:
-                names[str(uid[1])] = props.get('Sheetname', '')
-            if props.get('Sheetname', '') not in sheets:
-                sheets.append(props.get('Sheetname', ''))
-            if props.get('Sheetfile'):
-                walk(os.path.join(os.path.dirname(path), props['Sheetfile']), names)
-
-    walk(root, {})
+        def flag(k, default):
+            node = D.first(s, k)
+            return default if node is None else str(node[1]) == 'yes'
+        if not flag('on_board', True):
+            continue
+        d = parts.setdefault(use.ref, dict(value=props.get('Value', ''), mpn=props.get('MPN', '').strip(),
+                                           maker=props.get('Manufacturer', '').strip(), dnp=flag('dnp', False),
+                                           no_bom=not flag('in_bom', True), sheet=use.sheet, pins={}))
+        d['pins'].update(_lib_pins(use.lib, {}))
     return parts, sheets
 
 
@@ -612,10 +561,12 @@ class Project(object):
         self.loops = outline_loops(self.board)
         self.by_ref = dict((f.ref, f) for f in self.fps)
         try:
-            self.sch, self.sheets = read_schematic(sch)
+            self.sch, self.sheets = read_schematic(sch, self.by_ref)
         except (AssertionError, IndexError, TypeError, ValueError, AttributeError) as e:
             raise RuntimeError('the schematic of %s cannot be read (%s)' % (self.name, str(e) or type(e).__name__))
         self._join()
+        if not self.fps:
+            raise RuntimeError('%s has no footprints' % os.path.basename(pcb))
         self.cfg = self._settings(shared or {}, shared_name)
         self.tool = self.cfg.get('written_by') or TOOL
         self.order_note = self.cfg.get('order_note', '')
@@ -640,6 +591,8 @@ class Project(object):
                     bad.append('%s is on the board and not in the schematic' % f.ref)
                 f.kind = 'none'
                 continue
+            if f.value == '~' and not s['value']:          # KiCad writes ~ on the board for no value
+                f.value = ''
             for what, a, b in (('value', f.value, s['value']), ('part number', f.mpn, s['mpn']),
                                ('DNP flag', f.dnp, s['dnp']), ('BOM flag', f.no_bom, s['no_bom'])):
                 if a != b:
@@ -883,7 +836,7 @@ def marks(fp, view):
         if info[0] == 'dot':
             # A dot beside pad 1, inside the body: in line with the pad, just clear of it, on the side where it is
             # plainly nearer pad 1 than any other pad. Smaller where room is short; left out where there is none.
-            pc = view.pt(pad.pos)
+            pc = view.pt(pad.centre)
             best = None
             for r in sorted(set((max(0.45, min(0.85, 0.07 * min(bw, bh))), 0.45, 0.32)), reverse=True):
                 inset = min(r + 0.3, bw / 2.0, bh / 2.0)
@@ -1400,7 +1353,8 @@ class Drawing(object):
             s += ' (%s)' % ', '.join(fp.twins)
         if fp.kind == 'none':
             return '%s: %s, no part' % (s, fp.value) if fp.value else s
-        s += ': %s' % fp.value
+        if fp.value:
+            s += ': %s' % fp.value
         if fp.mpn:
             s += ', %s' % fp.mpn
         if fp.kind == 'dnp':
@@ -1608,8 +1562,9 @@ def pair(a_name, a, b_name, b):
     dx, dy = eb[0] - ea[0], eb[1] - ea[1]
     left, steps = list(b), set()
     for fa in a:
-        m = [fb for fb in left if fb.lib == fa.lib and fb.side == fa.side and abs(fb.x - fa.x - dx) < 0.005
-             and abs(fb.y - fa.y - dy) < 0.005 and abs((fb.rot - fa.rot + 180.0) % 360.0 - 180.0) < 0.01]
+        m = [fb for fb in left if (fb.lib, fb.side, fb.scale) == (fa.lib, fa.side, fa.scale)
+             and abs(fb.x - fa.x - dx) < 0.005 and abs(fb.y - fa.y - dy) < 0.005
+             and abs((fb.rot - fa.rot + 180.0) % 360.0 - 180.0) < 0.01]
         if not m:
             raise RuntimeError('%s: %s has no twin at the same place' % (why, fa.ref))
         fb = m[0]
@@ -1725,7 +1680,7 @@ def rows_for(prj, fps):
     for (is_dnp, _, _), g in groups.items():
         values, packs = [], []
         for f in g:
-            if f.value not in values:
+            if f.value and f.value not in values:
                 values.append(f.value)
             if package(f.lib) not in packs:
                 packs.append(package(f.lib))
