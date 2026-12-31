@@ -175,6 +175,28 @@ class KiCadVersionTest(Case):
             self.assertEqual(a[1], b[1])
 
 
+class OutlineTest(unittest.TestCase):
+    """The lines and arcs of an outline, put together into closed loops."""
+    def lines(self, miss):
+        """A square of 10 mm whose lines are out of order and in both directions. Each misses the next by `miss`."""
+        a, b, c, d = (0, 0), (10, 0), (10, 10), (0, 10)
+        return [('line', a, (b[0] - miss, b[1])), ('line', (c[0], c[1] - miss), b), ('line', d, a),
+                ('line', c, (d[0] + miss, d[1]))]
+
+    def test_ends_that_nearly_meet_are_joined_as_in_kicad(self):
+        for miss in (0, 0.0035, 0.009):
+            loops = assembly.chain_loops(self.lines(miss))
+            self.assertEqual([len(lp) for lp in loops], [4], miss)
+            self.assertAlmostEqual(abs(assembly.poly_area(loops[0])), 100, delta=0.2)
+
+    def test_a_gap_is_no_outline(self):
+        self.assertEqual(assembly.chain_loops(self.lines(0.02)), [])
+
+    def test_two_boards_in_one_file(self):
+        far = [('line', *((x + 50, y) for x, y in s[1:])) for s in self.lines(0.0035)]
+        self.assertEqual(len(assembly.chain_loops(self.lines(0) + far)), 2)
+
+
 class PadTest(unittest.TestCase):
     def pad(self, text, scale='1 1'):
         fp = assembly.Footprint(sexp.parse(
