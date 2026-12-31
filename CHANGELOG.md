@@ -25,6 +25,9 @@ All notable changes to this project are documented here. The format follows
 
 - `kicad-assembly`: a part that stands out past the board's edge, such as a USB-C socket, stopped the run with "lies in
   none of the views". The drawing's page now takes in every part as well as the outline.
+- `kicad-assembly`: a board whose outline has gaps too small to see (the ends of its lines miss each other by a few
+  thousandths of a millimetre, as after drawing with arcs) stopped the run as a board without an outline. Ends up to
+  0.01 mm apart are joined now, as KiCad does.
 - `kicad-assembly`: a rectangle with rounded corners (KiCad 10) was drawn with square ones, and a polygon lost the arcs
   between its corners.
 - `kicad-assembly`: a pad whose copper lies to one side of its hole was drawn centred on the hole, and the shapes of a

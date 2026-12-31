@@ -129,6 +129,7 @@ SIZES = (2.4, 2.2, 2.0)                        # reference labels, mm
 BIG_SIZE = 3.4                                 # on a body with room to spare
 LIGHT_SIZE = 1.8                               # references of what takes no part
 INPAD = 0.2                                    # a label inside a body keeps this from its outline
+JOIN = 0.01                                    # ends of lines closer than this are one point, as for KiCad
 LPAD = 0.25                                    # between two labels
 CAP = 0.716                                    # cap height of the font, in em
 
@@ -221,34 +222,36 @@ def seg_hits_box(p, q, b):
 
 
 def chain_loops(shapes):
-    """Closed polygons: the polygons among the shapes, and lines and arcs chained end to end."""
+    """Closed polygons: the polygons among the shapes, and lines and arcs chained end to end. Ends that miss each other
+    by up to 0.01 mm count as one point, as they do for KiCad."""
     loops = [list(s[1]) for s in shapes if s[0] == 'poly' and len(s[1]) >= 3]
     segs = [[s[1], s[2]] if s[0] == 'line' else list(s[1]) for s in shapes if s[0] in ('line', 'pline')]
 
-    def key(p):
-        return (round(p[0], 3), round(p[1], 3))
-    ends = collections.defaultdict(list)
+    def cell(p):
+        return (round(p[0] / JOIN), round(p[1] / JOIN))
+    ends = collections.defaultdict(list)                       # cell: [(which line, 0 for its start or -1 for its end)]
     for i, pts in enumerate(segs):
-        ends[key(pts[0])].append(i)
-        ends[key(pts[-1])].append(i)
+        ends[cell(pts[0])].append((i, 0))
+        ends[cell(pts[-1])].append((i, -1))
     used = set()
     for i in range(len(segs)):
         if i in used:
             continue
         used.add(i)
         chain = list(segs[i])
-        start = key(chain[0])
         while True:
-            cur = key(chain[-1])
-            if cur == start and len(chain) > 2:
+            last = chain[-1]
+            if len(chain) > 2 and math.dist(last, chain[0]) <= JOIN:
                 loops.append(chain[:-1])
                 break
-            nxt = [j for j in ends[cur] if j not in used]
-            if not nxt:
+            x, y = cell(last)
+            near = [(math.dist(last, segs[j][end]), j, end) for a in (-1, 0, 1) for b in (-1, 0, 1)
+                    for j, end in ends.get((x + a, y + b), ()) if j not in used]
+            if not near or min(near)[0] > JOIN:
                 break
-            used.add(nxt[0])
-            pts = segs[nxt[0]]
-            chain += (pts if key(pts[0]) == cur else pts[::-1])[1:]
+            _, j, end = min(near)
+            used.add(j)
+            chain += (segs[j] if end == 0 else segs[j][::-1])[1:]
     return loops
 
 
