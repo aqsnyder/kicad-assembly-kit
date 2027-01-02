@@ -33,8 +33,8 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
     "Topic :: Utilities",
 ]
-# openpyxl writes the order sheet's workbook. kicad-assembly needs the standard library only, and
-# kicad-order-sheet writes its CSV files without openpyxl too.
+# openpyxl writes the order sheet's workbook and reads an .xlsx parts list. kicad-assembly needs the standard
+# library only, and the other two write their CSV files without openpyxl too.
 dependencies = [
     "openpyxl>=3.1",
 ]
@@ -51,6 +51,7 @@ Changelog = "https://github.com/aqsnyder/kicad-assembly-kit/blob/main/CHANGELOG.
 [project.scripts]
 kicad-assembly = "kicad_assembly_kit.assembly:main"
 kicad-order-sheet = "kicad_assembly_kit.order_sheet:main"
+kicad-part-lookup = "kicad_assembly_kit.part_lookup:main"
 
 [tool.setuptools]
 packages = ["kicad_assembly_kit"]

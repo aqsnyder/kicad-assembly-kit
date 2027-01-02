@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `kicad-part-lookup`: reads price breaks, stock, lifecycle, product page and data sheet of every part number from DigiKey
+  into `catalog.json`, for the boards of an order folder or for any parts list (`.csv`, `.xlsx`), and saves the data sheets
+  with `--datasheets`. It needs a free DigiKey API key.
+- `kicad-order-sheet`: the `Note` column tells a smallest order above what is bought, and a tariff (`min_order` and
+  `tariff` in `catalog.json`).
 - KiCad 9 and 11 beside KiCad 10. `kicad-assembly` reads the boards and schematics of all three, and draws a board the
   same, byte for byte, whichever of them saved it. New for KiCad 11: a footprint's `transform` with its scale, and
   ellipses. `kicad-order-sheet` runs with the `kicad-cli` of any of them. Tested with 9.0.9, 10.0.9 and 11.0.0 RC1.

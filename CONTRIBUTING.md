@@ -26,6 +26,8 @@ python -m pytest -rs
   `tests/data/demo_netlist.xml` there, so no KiCad is needed.
 - `tests/test_assembly.py`, `tests/test_order_sheet.py` and `tests/test_schematic.py` use small synthetic projects that
   `tests/_util.py` writes as text. They hold only what the tools read, and no KiCad opens them there.
+- `tests/test_part_lookup.py` puts a made-up DigiKey in place of the real one, with the fields of its published
+  Product Information V4 description. No test uses the network or a key.
 - `tests/test_docs.py` checks the README against the tools' own text: every setting, every option, the output it
   quotes and the JSON it shows from the example. When a message changes, run the example again and paste the real
   output. It also checks that the newest release heading in `CHANGELOG.md` is the package's `__version__`.

@@ -4,7 +4,7 @@ import os
 import re
 import unittest
 
-from kicad_assembly_kit import COMMANDS, __version__, assembly, order_sheet
+from kicad_assembly_kit import COMMANDS, __version__, assembly, order_sheet, part_lookup
 
 from ._util import DEMO, ORDER, ROOT, read_text
 
@@ -49,14 +49,15 @@ class ReadmeTest(unittest.TestCase):
 
     def test_command_lines_are_the_tools(self):
         block = re.search(r'```text\n(.*?)```', section(self.text, 'Command line'), re.S).group(1)
-        self.assertEqual(block.strip().splitlines(), [assembly.USAGE, order_sheet.USAGE])
+        self.assertEqual(block.strip().splitlines(), [assembly.USAGE, order_sheet.USAGE, part_lookup.USAGE])
         table = section(self.text, 'Command line')
-        for usage in (assembly.USAGE, order_sheet.USAGE):
+        for usage in (assembly.USAGE, order_sheet.USAGE, part_lookup.USAGE):
             for option in re.findall(r'--[a-z-]+', usage):
                 self.assertIn('| `%s' % option, table)
         # and each tool's own description starts from the same line
         self.assertIn('usage:\n  %s\n' % assembly.USAGE, assembly.__doc__)
         self.assertIn('usage:\n  %s\n' % order_sheet.USAGE, order_sheet.__doc__)
+        self.assertIn('usage:\n  %s\n' % part_lookup.USAGE, part_lookup.__doc__)
         for cmd, mod in COMMANDS:
             self.assertIn('`%s`' % cmd, self.text)
             self.assertIn('%s = "kicad_assembly_kit.%s:main"' % (cmd, mod), read('pyproject.toml'))
@@ -128,6 +129,12 @@ class ReadmeTest(unittest.TestCase):
         for column in ('Stock', 'Lifecycle', 'Page', 'Note', 'Checked on'):
             self.assertIn(column, order_sheet.PARTS_HEAD)
             self.assertIn('`%s`' % column, section(self.text, '`catalog.json`', '###'))
+
+    def test_digikey_variables_have_a_row(self):
+        for name in re.findall(r"'(DIGIKEY_\w+)'", read('kicad_assembly_kit', 'part_lookup.py')):
+            self.assertIn('| `%s` |' % name, self.text)
+            self.assertIn(name, part_lookup.__doc__)
+
 
 class ExampleReadmeTest(unittest.TestCase):
     def test_paths_exist(self):

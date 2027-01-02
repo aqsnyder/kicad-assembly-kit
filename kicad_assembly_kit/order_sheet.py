@@ -16,8 +16,8 @@ ORDER_DIR:
   build.json     which boards are built and how many of each, which parts go on only some of them, and how many
                  spares to buy of each kind of part
   catalog.json   what a distributor said about each part number on the day it was checked: order number, stock,
-                 price breaks, lifecycle, a substitute. A part that is not in it, or has "checked": false, shows
-                 as "not checked". Without the file every part shows so
+                 price breaks, lifecycle, a substitute. kicad-part-lookup fills it from DigiKey. A part that is not
+                 in it, or has "checked": false, shows as "not checked". Without the file every part shows so
   supplies.json  what is ordered besides board parts: the boards and the stencil, cables, bench supplies.
                  Without the file the supplies sheet is empty
 
@@ -206,6 +206,15 @@ def price_at(breaks, qty):
     return best
 
 
+def catalog_note(cat, qty):
+    """The Note cell of a part that qty are bought of: the note, the substitute, and what changes the price."""
+    least = int(cat.get('min_order') or 1)
+    return '; '.join(x for x in (
+        cat.get('note', ''), 'Substitute: ' + cat['substitute'] if cat.get('substitute') else '',
+        'Smallest order: %d' % least if least > qty else '',
+        'A tariff applies' if cat.get('tariff') else '') if x)
+
+
 def load(order, name, default=None):
     """The object in one of the order folder's JSON files; `default` for a file that may be left out."""
     path = os.path.join(order, name)
@@ -284,8 +293,7 @@ def build(order, root='.'):
                       '' if unit is None else '%.4f' % unit, '' if unit is None else '%.2f' % (unit * qty),
                       cat.get('stock', '') if checked else 'not checked', cat.get('lifecycle', ''),
                       cat.get('checked_on', catalog.get('checked_on', '')) if checked else '',
-                      '; '.join(x for x in (cat.get('note', ''), 'Substitute: ' + cat['substitute']
-                                            if cat.get('substitute') else '') if x), cat.get('url', '')])
+                      catalog_note(cat, qty), cat.get('url', '')])
         upload.append([mpn, qty, clip('; '.join(t['used']))])
     supply = [[g['name'], i.get('item', ''), i.get('for', ''), i.get('qty', ''), i.get('part', ''),
                i.get('where', ''), i.get('price', ''), i.get('status', ''),

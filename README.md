@@ -10,7 +10,8 @@
 `kicad-assembly` draws each side of a board on an A4 page with every reference on it, writes a pick list with one
 row per part number, and puts both on one HTML page where a click on a row marks its parts. `kicad-order-sheet`
 works out what to buy for the builds: how many of each part number the boards need, how many to order with spares,
-and what that costs at the price break you reach.
+and what that costs at the price break you reach. `kicad-part-lookup` reads the prices, the stock, the lifecycle and
+the data sheets for it from DigiKey.
 
 <p align="center">
   <img src="examples/project/hw/demo/assembly/demo_top.svg" alt="The top-side assembly drawing of the example board: every part with its reference, pin 1 as a black pad, the unfitted place dashed with a cross" width="100%">
@@ -69,6 +70,19 @@ Into the order folder:
 | `supplies.csv` | What is ordered besides board parts: the bare boards, a stencil, cables, bench supplies |
 | `order-sheet.xlsx` | All of it as one workbook to hand to whoever places the order: a summary (cost, part numbers with no price, part numbers with no stock), the parts, one BOM sheet per board and the supplies. Its bytes change from run to run, so keep it out of git |
 
+### `kicad-part-lookup`
+
+Into the order folder, or beside a parts list:
+
+| File | What it is for |
+|---|---|
+| `catalog.json` | What DigiKey says today about each part number: order number, price breaks, stock, lifecycle, product page and data sheet. `kicad-order-sheet` reads it. Your own notes and substitutes in it stay |
+| `prices.csv` | For parts lists only (`.csv` or `.xlsx`, such as a fab's BOM): each part with its price at the quantity you build |
+| `<part number>.pdf` | With `--datasheets DIR`: the data sheets |
+
+The run names what needs a look: a part number DigiKey does not have, too little stock, a part that is no longer active
+and its last order date.
+
 ## Install
 
 ```bash
@@ -83,15 +97,16 @@ cd kicad-assembly-kit
 pip install .
 ```
 
-The two commands are installed as console scripts. Each also runs as a module (`python -m
+The three commands are installed as console scripts. Each also runs as a module (`python -m
 kicad_assembly_kit.assembly ...`), and `python -m kicad_assembly_kit` lists them.
 
 ## Requirements
 
 | What | Needed for | Notes |
 |---|---|---|
-| **Python 3.9 or newer** | both commands | |
+| **Python 3.9 or newer** | all commands | |
 | **KiCad 9, 10 or 11** (`kicad-cli`) | `kicad-order-sheet` | it reads the schematics through `kicad-cli sch export netlist`. Found in `KICAD_CLI`, on `PATH` or in the default install folder (the newest one there). It must be as new as the KiCad that saved the schematics: an older one cannot read them, and the run stops |
+| a free DigiKey API key | `kicad-part-lookup` | [how to get one](#the-digikey-key) |
 | nothing else | `kicad-assembly` | it reads the board and the schematic as text, as KiCad 9, 10 and 11 save them: no KiCad, no browser, standard library only |
 | `openpyxl` | `order-sheet.xlsx` | installed with the package. Without it the CSV files are still written |
 
@@ -273,9 +288,9 @@ left out of the BOM and has no part number is on neither.
 
 ### `catalog.json`
 
-What a distributor said about each part number on the day you looked. The tool does not ask a distributor: you
-keep this file, by hand or with a script of your own. It may be left out, and so may any part: a part that is not
-in it, or has `"checked": false`, shows as `not checked` with no price.
+What a distributor said about each part number on the day you looked. `kicad-part-lookup` fills it from
+[DigiKey](#looking-parts-up-at-digikey), and you can keep it by hand for what you buy elsewhere. It may be left out, and
+so may any part: a part that is not in it, or has `"checked": false`, shows as `not checked` with no price.
 
 ```json
 {
@@ -309,6 +324,42 @@ in it, or has `"checked": false`, shows as `not checked` with no price.
 | `…stock` | Text for the `Stock` column. A text that starts with `0` or `none` counts as no stock on the summary |
 | `…lifecycle`, `…url` | The `Lifecycle` and `Page` columns |
 | `…note`, `…substitute` | The `Note` column: the note, then `Substitute: …` |
+| `…min_order`, `…tariff` | Also in the `Note` column: the smallest order when it is more than you buy, and that a tariff applies |
+| `…datasheet` | The data sheet's address, which `kicad-part-lookup --datasheets` saves |
+
+### Looking parts up at DigiKey
+
+```bash
+kicad-part-lookup                                        # the boards in order/build.json, into order/catalog.json
+kicad-order-sheet                                        # the order sheet with those prices
+kicad-part-lookup bom.xlsx --units 20 --out prices       # or any parts list, without an order folder
+```
+
+- A part number counts as found only if DigiKey has exactly that number. When several makers use one number, the maker on
+  the schematic decides; when that does not settle it, the part is reported and not guessed.
+- DigiKey sells most parts in several packagings. The one that costs least for your quantity is taken, one with enough
+  stock first.
+- A run replaces what it read before and keeps what a person wrote: `note`, `substitute`, any key of your own, and the
+  whole entry of a part whose `distributor` is another shop.
+- Prices are DigiKey's list prices in US dollars for the US, without shipping, duty or tariff.
+- A part that DigiKey no longer finds goes back to `"checked": false`, so an old price does not pass for one of today.
+- Some makers' sites refuse to hand a data sheet to a program. The run names those with their address.
+
+#### The DigiKey key
+
+At [developer.digikey.com](https://developer.digikey.com), create an organization, and in it a production app with
+**Product Information V4** (a callback address is asked for and not used: `https://localhost`). Its page shows the client
+ID and the client secret. Put them into the environment, never into a file of the project:
+
+| Variable | Value |
+|---|---|
+| `DIGIKEY_CLIENT_ID` | the app's client ID |
+| `DIGIKEY_CLIENT_SECRET` | its client secret |
+| `DIGIKEY_ACCESS_TOKEN` | instead of the secret: a token that is sent as it is. For a network where a proxy puts the real one into the request; any text will do there |
+| `DIGIKEY_ACCOUNT_ID` | optional: your DigiKey account number |
+
+DigiKey allows 1000 requests a day, and a part takes two. When the day's limit is used up, what was read is saved, and
+`--max-age 3` the next day reads only the rest.
 
 ### `supplies.json`
 
@@ -338,21 +389,27 @@ The columns of `supplies.csv` are the group's `name`, then `item`, `for`, `qty`,
 ```text
 kicad-assembly PROJECT_DIR... [--check] [--out DIR] [--settings FILE]
 kicad-order-sheet [ORDER_DIR] [--root DIR] [--out DIR] [--check] [--no-xlsx]
+kicad-part-lookup [ORDER_DIR | BOM_FILE...] [--root DIR] [--out DIR] [--units N] [--max-age DAYS] [--datasheets DIR]
 ```
 
 | Option | Command | Meaning |
 |---|---|---|
 | `PROJECT_DIR...` | `kicad-assembly` | one or more board folders. Every board is built before a file is written, so an error in one writes nothing |
-| `ORDER_DIR` | `kicad-order-sheet` | the folder that holds `build.json`. Default `order` |
-| `--root DIR` | `kicad-order-sheet` | the folder the board folders in `build.json` are relative to. Default: the current folder |
-| `--out DIR` | both | where the files go. `kicad-assembly` writes each board's files into `DIR/<board>` instead of the board's own `assembly` folder; `kicad-order-sheet` writes into `DIR` instead of the order folder |
+| `ORDER_DIR` | `kicad-order-sheet`, `kicad-part-lookup` | the folder that holds `build.json`. Default `order` |
+| `BOM_FILE...` | `kicad-part-lookup` | parts lists instead of an order folder, `.csv` or `.xlsx`, with a column for the part number, and for the maker and the quantity per board if there are any |
+| `--root DIR` | `kicad-order-sheet`, `kicad-part-lookup` | the folder the board folders in `build.json` are relative to. Default: the current folder |
+| `--out DIR` | all | where the files go. `kicad-assembly` writes each board's files into `DIR/<board>` instead of the board's own `assembly` folder; the other two write into `DIR` instead of the order folder (`kicad-part-lookup` with parts lists: instead of the current folder) |
+| `--units N` | `kicad-part-lookup` | parts lists only: how many of each board are built. Default 1 |
+| `--max-age DAYS` | `kicad-part-lookup` | leave alone what was read less than that many days ago. Default 0: read every part |
+| `--datasheets DIR` | `kicad-part-lookup` | also save each part's data sheet there as `<part number>.pdf`, unless it is there already |
 | `--settings FILE` | `kicad-assembly` | settings for every board folder given |
-| `--check` | both | write nothing; exit 1 if a file on disk differs from what a run would write, line ends aside. The workbook is not compared |
+| `--check` | `kicad-assembly`, `kicad-order-sheet` | write nothing; exit 1 if a file on disk differs from what a run would write, line ends aside. The workbook is not compared |
 | `--no-xlsx` | `kicad-order-sheet` | do not write the workbook |
-| `-h`, `--help` | both | the full description |
+| `-h`, `--help` | all | the full description |
 
 Exit codes: `0` done (with `--check`: nothing differs), `1` `--check` found a file that differs, `2` an error, said
-in one line (`kicad-assembly` shows the traceback instead when `ASSEMBLY_DEBUG` is set).
+in one line (`kicad-assembly` shows the traceback instead when `ASSEMBLY_DEBUG` is set). `kicad-part-lookup`: `1` when
+a part number was not found.
 
 ## What a run checks
 
@@ -388,8 +445,9 @@ is damaged.
 - After a drawing is renamed in the settings, delete the old file by hand: the tool does not.
 - The `Package` column knows the chip sizes 0201 to 1206 and a handful of IC package names. Anything else shows the
   footprint's name.
-- The order sheet's prices are in US dollars, and its part kinds go by reference prefix. It does not look anything
-  up: stock and prices are what `catalog.json` says.
+- The order sheet's prices are in US dollars, and its part kinds go by reference prefix. Stock and prices are what
+  `catalog.json` says, as old as its dates.
+- `kicad-part-lookup` asks DigiKey only. What it does not sell, you look up yourself and write into `catalog.json`.
 - `kicad-cli` leaves a `<project>.kicad_prl` beside a project it reads. Keep `*.kicad_prl` in `.gitignore`.
 
 ## Contributing
