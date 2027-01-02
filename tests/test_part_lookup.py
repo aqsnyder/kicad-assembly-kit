@@ -201,8 +201,8 @@ class EntryTest(unittest.TestCase):
         self.assertEqual(e['lifecycle'], 'Last Time Buy; last order date 2026-12-21; lead time 12 weeks')
         self.assertEqual((e['min_order'], e['tariff'], e['stock']), (3000, True, '0'))
         self.assertTrue(order_sheet.out_of_stock(e['stock']))
-        self.assertEqual(order_sheet.catalog_note(e, 10), 'Smallest order: 3000; A tariff applies')
-        self.assertEqual(order_sheet.catalog_note(e, 3000), 'A tariff applies')
+        self.assertEqual(order_sheet.catalog_note(e, 10), 'Smallest order: 3000; A tariff may come on top')
+        self.assertEqual(order_sheet.catalog_note(e, 3000), 'A tariff may come on top')
 
     def test_not_sold(self):
         p = product('ABCD-1', ProductStatus={'Id': 1, 'Status': 'Obsolete'}, EndOfLife=True)

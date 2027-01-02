@@ -212,7 +212,7 @@ def catalog_note(cat, qty):
     return '; '.join(x for x in (
         cat.get('note', ''), 'Substitute: ' + cat['substitute'] if cat.get('substitute') else '',
         'Smallest order: %d' % least if least > qty else '',
-        'A tariff applies' if cat.get('tariff') else '') if x)
+        'A tariff may come on top' if cat.get('tariff') else '') if x)
 
 
 def load(order, name, default=None):

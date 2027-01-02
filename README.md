@@ -324,7 +324,7 @@ so may any part: a part that is not in it, or has `"checked": false`, shows as `
 | `…stock` | Text for the `Stock` column. A text that starts with `0` or `none` counts as no stock on the summary |
 | `…lifecycle`, `…url` | The `Lifecycle` and `Page` columns |
 | `…note`, `…substitute` | The `Note` column: the note, then `Substitute: …` |
-| `…min_order`, `…tariff` | Also in the `Note` column: the smallest order when it is more than you buy, and that a tariff applies |
+| `…min_order`, `…tariff` | Also in the `Note` column: the smallest order when it is more than you buy, and that a tariff may come on top of the price |
 | `…datasheet` | The data sheet's address, which `kicad-part-lookup --datasheets` saves |
 
 ### Looking parts up at DigiKey
